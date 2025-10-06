@@ -9,9 +9,12 @@ data class SettingsState(
     val lockApp: Boolean,
     val showNotifications: Boolean,
     val hideCurrentBalance: Boolean,
+    val dailyReminder: Boolean,
     val hideIncome: Boolean,
     val treatTransfersAsIncomeExpense: Boolean,
     val startDateOfMonth: String,
     val progressState: Boolean,
     val languageOptionVisible: Boolean
+    val showNotificationPermissionDialog: Boolean,
+    val requestNotificationPermission: Boolean
 )

@@ -83,6 +83,13 @@ fun BoxWithConstraintsScope.SettingsScreen() {
     val uiState = viewModel.uiState()
     val rootScreen = rootScreen()
 
+    // Add notification permission handling
+    val permissionManager = rememberNotificationPermissionManager { granted ->
+        if (granted) {
+            viewModel.onEvent(SettingsEvent.SetShowNotifications(true))
+        }
+    }
+
     UI(
         currencyCode = uiState.currencyCode,
         theme = uiState.currentTheme,
@@ -90,14 +97,16 @@ fun BoxWithConstraintsScope.SettingsScreen() {
             viewModel.onEvent(SettingsEvent.SwitchTheme)
         },
         lockApp = uiState.lockApp,
-        showNotifications = uiState.showNotifications,
+        showNotifications = uiState.showNotifications && permissionManager.hasPermission(),
         hideCurrentBalance = uiState.hideCurrentBalance,
+        dialyReminder = uiState.dailyReminder,
         hideIncome = uiState.hideIncome,
         progressState = uiState.progressState,
         treatTransfersAsIncomeExpense = uiState.treatTransfersAsIncomeExpense,
         nameLocalAccount = uiState.name,
         startDateOfMonth = uiState.startDateOfMonth.toInt(),
         languageOptionVisible = uiState.languageOptionVisible,
+        showNotificationPermissionDialog = uiState.showNotificationPermissionDialog,
         onSetCurrency = {
             viewModel.onEvent(SettingsEvent.SetCurrency(it))
         },
@@ -113,8 +122,35 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         onSetLockApp = {
             viewModel.onEvent(SettingsEvent.SetLockApp(it))
         },
-        onSetShowNotifications = {
-            viewModel.onEvent(SettingsEvent.SetShowNotifications(it))
+        onSetShowNotifications = { enabled ->
+            if (enabled) {
+                if (permissionManager.hasPermission()) {
+                    // Permission already granted
+                    viewModel.onEvent(SettingsEvent.SetShowNotifications(true))
+                } else {
+                    // Need to request permission
+                    val permissionRequested = permissionManager.requestPermissionIfNeeded()
+                    if (!permissionRequested) {
+                        // Older Android - show dialog to open settings
+                        viewModel.onEvent(SettingsEvent.SetShowNotifications(true))
+                    }
+                }
+            } else {
+                // Disabling notifications
+                viewModel.onEvent(SettingsEvent.SetShowNotifications(false))
+            }
+        },
+        onSetDialyRemainder = { enabled ->
+            if (enabled && !permissionManager.hasPermission()) {
+                // Need permission first
+                val permissionRequested = permissionManager.requestPermissionIfNeeded()
+                if (!permissionRequested) {
+                    // Older Android - show dialog
+                    viewModel.onEvent(SettingsEvent.SetDailyReminder(true))
+                }
+            } else {
+                viewModel.onEvent(SettingsEvent.SetDailyReminder(enabled))
+            }
         },
         onSetHideCurrentBalance = {
             viewModel.onEvent(SettingsEvent.SetHideCurrentBalance(it))
@@ -136,6 +172,12 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         },
         onSwitchLanguage = {
             viewModel.onEvent(SettingsEvent.SwitchLanguage)
+        },
+        onDismissNotificationDialog = {
+            viewModel.onEvent(SettingsEvent.DismissNotificationDialog)
+        },
+        onRequestNotificationPermission = {
+            viewModel.onEvent(SettingsEvent.RequestNotificationPermission)
         }
     )
 }
@@ -155,6 +197,7 @@ private fun BoxWithConstraintsScope.UI(
     showNotifications: Boolean = true,
     hideCurrentBalance: Boolean = false,
     hideIncome: Boolean = false,
+    dialyReminder: Boolean = false,
     progressState: Boolean = false,
     treatTransfersAsIncomeExpense: Boolean = false,
     onSetName: (String) -> Unit = {},
@@ -162,13 +205,17 @@ private fun BoxWithConstraintsScope.UI(
     onExportToCSV: () -> Unit = {},
     onSetLockApp: (Boolean) -> Unit = {},
     onSetShowNotifications: (Boolean) -> Unit = {},
+    onSetDialyRemainder: (Boolean) -> Unit = {},
     onSetTreatTransfersAsIncExp: (Boolean) -> Unit = {},
     onSetHideCurrentBalance: (Boolean) -> Unit = {},
     onSetHideIncome: (Boolean) -> Unit = {},
     onSetStartDateOfMonth: (Int) -> Unit = {},
     onDeleteAllUserData: () -> Unit = {},
     onDeleteCloudUserData: () -> Unit = {},
-    onSwitchLanguage: () -> Unit = {}
+    onSwitchLanguage: () -> Unit = {},
+    showNotificationPermissionDialog: Boolean = false,
+    onDismissNotificationDialog: () -> Unit = {},
+    onRequestNotificationPermission: () -> Unit = {}
 ) {
     var currencyModalVisible by remember { mutableStateOf(false) }
     var nameModalVisible by remember { mutableStateOf(false) }
@@ -342,6 +389,16 @@ private fun BoxWithConstraintsScope.UI(
                 onSetLockApp = onSetShowNotifications,
                 text = stringResource(R.string.show_notifications),
                 icon = R.drawable.ic_notification_m
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            AppSwitch(
+                lockApp = dialyReminder,
+                onSetLockApp = onSetDialyRemainder,
+                text = stringResource(R.string.dialy_remainder),
+                description = stringResource(R.string.dialy_remainder_description),
+                icon = R.drawable.ic_modal_reminder
             )
 
             Spacer(Modifier.height(12.dp))
@@ -574,6 +631,13 @@ private fun BoxWithConstraintsScope.UI(
         title = stringResource(R.string.exporting_data),
         description = stringResource(R.string.exporting_data_description),
         visible = progressState
+    )
+
+    // Notification Permission Dialog (for older Android versions)
+    NotificationPermissionDialog(
+        showDialog = showNotificationPermissionDialog,
+        onDismiss = onDismissNotificationDialog,
+        onOpenSettings = onRequestNotificationPermission
     )
 }
 

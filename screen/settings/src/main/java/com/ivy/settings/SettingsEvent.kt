@@ -11,11 +11,16 @@ sealed interface SettingsEvent {
     data class SetLockApp(val lockApp: Boolean) : SettingsEvent
     data class SetShowNotifications(val showNotifications: Boolean) : SettingsEvent
     data class SetHideCurrentBalance(val hideCurrentBalance: Boolean) : SettingsEvent
+    data class SetDailyReminder(val dailyReminder: Boolean) : SettingsEvent
     data class SetHideIncome(val hideIncome: Boolean) : SettingsEvent
     data class SetTransfersAsIncomeExpense(val treatTransfersAsIncomeExpense: Boolean) :
         SettingsEvent
 
     data class SetStartDateOfMonth(val startDate: Int) : SettingsEvent
+    data object RequestNotificationPermission : SettingsEvent
+    data object DismissNotificationDialog : SettingsEvent
+    data class OnPermissionResult(val granted: Boolean) : SettingsEvent
+    data object ClearPermissionRequest : SettingsEvent
     data object DeleteCloudUserData : SettingsEvent
     data object DeleteAllUserData : SettingsEvent
     data object SwitchLanguage : SettingsEvent

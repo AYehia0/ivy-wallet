@@ -78,6 +78,14 @@ class IvyFeatures @Inject constructor() : Features {
         defaultValue = false
     )
 
+    override val getDailyRemainder = BoolFeature(
+        key = "get_daily_remainder",
+        group = FeatureGroup.Other,
+        name = "Get daily remainder",
+        description = "Get daily remainder for your transactions",
+        defaultValue = false
+    )
+
     override val allFeatures: List<BoolFeature>
         get() = listOf(
             sortCategoriesAscending,
@@ -87,7 +95,8 @@ class IvyFeatures @Inject constructor() : Features {
             showCategorySearchBar,
             hideTotalBalance,
             standardKeypadLayout,
-            showAccountColorsInTransactions
+            showAccountColorsInTransactions,
+            getDailyRemainder
             /* will be uncommented when this functionality
              * will be available across the application in up-coming PRs
             showDecimalNumber
