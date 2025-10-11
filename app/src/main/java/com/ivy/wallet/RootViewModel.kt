@@ -106,6 +106,42 @@ class RootViewModel @Inject constructor(
 
     @Suppress("SwallowedException")
     private fun handleSpecialStart(intent: Intent): Boolean {
+        // Handle bank transaction notification click
+        if (intent.getBooleanExtra("open_add_expense", false)) {
+            val bankAmount = intent.getDoubleExtra("bank_transaction_amount", 0.0)
+            val bankDescription = intent.getStringExtra("bank_transaction_description")
+            val bankName = intent.getStringExtra("bank_transaction_bank")
+            val merchant = intent.getStringExtra("bank_transaction_merchant")
+            
+            // Store bank transaction data in SharedPrefs for the EditTransaction screen
+            if (bankAmount > 0.0) {
+                sharedPrefs.putDouble("pending_bank_amount", bankAmount)
+            }
+            if (!bankDescription.isNullOrEmpty()) {
+                sharedPrefs.putString("pending_bank_description", bankDescription)
+            }
+            if (!bankName.isNullOrEmpty()) {
+                sharedPrefs.putString("pending_bank_name", bankName)
+            }
+            if (!merchant.isNullOrEmpty()) {
+                sharedPrefs.putString("pending_bank_merchant", merchant)
+            }
+            
+            nav.navigateTo(
+                EditTransactionScreen(
+                    initialTransactionId = null,
+                    type = TransactionType.EXPENSE
+                )
+            )
+            return true
+        }
+        
+        // Handle quick add transaction (future feature)
+        if (intent.getBooleanExtra("quick_add_transaction", false)) {
+            // TODO: Implement quick add functionality
+            return true
+        }
+
         val addTrnType: TransactionType? = try {
             intent.getSerializableExtra(EXTRA_ADD_TRANSACTION_TYPE) as? TransactionType
                 ?: TransactionType.valueOf(intent.getStringExtra(EXTRA_ADD_TRANSACTION_TYPE) ?: "")

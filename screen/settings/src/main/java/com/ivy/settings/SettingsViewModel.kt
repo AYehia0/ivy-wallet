@@ -77,6 +77,9 @@ constructor(
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val startDateOfMonth = mutableIntStateOf(1)
     private val progressState = mutableStateOf(false)
+    private val smsMonitoringEnabled = mutableStateOf(false)
+    private val smsAutoAddEnabled = mutableStateOf(false)
+    private val monitoredBanks = mutableStateOf("")
     private val showNotificationPermissionDialog = mutableStateOf(false)
     private val requestNotificationPermission = mutableStateOf(false)
 
@@ -85,17 +88,6 @@ constructor(
         LaunchedEffect(Unit) { onStart() }
 
         return SettingsState(
-            currencyCode = getCurrencyCode(),
-            name = getName(),
-            currentTheme = getCurrentTheme(),
-            lockApp = getLockApp(),
-            showNotifications = getShowNotifications(),
-            hideCurrentBalance = getHideCurrentBalance(),
-            treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
-            startDateOfMonth = getStartDateOfMonth(),
-            progressState = getProgressState(),
-            hideIncome = getHideIncome(),
-            languageOptionVisible = isLanguageOptionVisible()
                 currencyCode = getCurrencyCode(),
                 name = getName(),
                 currentTheme = getCurrentTheme(),
@@ -108,6 +100,9 @@ constructor(
                 progressState = getProgressState(),
                 hideIncome = getHideIncome(),
                 languageOptionVisible = isLanguageOptionVisible(),
+                smsMonitoringEnabled = getSmsMonitoringEnabled(),
+                smsAutoAddEnabled = getSmsAutoAddEnabled(),
+                monitoredBanks = getMonitoredBanks(),
                 showNotificationPermissionDialog = getShowNotificationPermissionDialog(),
                 requestNotificationPermission = getRequestNotificationPermission()
         )
@@ -124,6 +119,9 @@ constructor(
         initializeDialyReminder()
         initializeTransfersAsIncomeExpense()
         initializeStartDateOfMonth()
+        initializeSmsMonitoring()
+        initializeSmsAutoAdd()
+        initializeMonitoredBanks()
     }
 
     private suspend fun initializeCurrency() {
@@ -169,6 +167,24 @@ constructor(
 
     private suspend fun initializeStartDateOfMonth() {
         startDateOfMonth.intValue = startDayOfMonthAct(Unit)
+    }
+
+    private fun initializeSmsMonitoring() {
+        smsMonitoringEnabled.value =
+                sharedPrefs.getBoolean(SharedPrefs.SMS_MONITORING_ENABLED, false)
+    }
+
+    private fun initializeSmsAutoAdd() {
+        smsAutoAddEnabled.value = sharedPrefs.getBoolean(SharedPrefs.SMS_AUTO_ADD_ENABLED, false)
+    }
+
+    private fun initializeMonitoredBanks() {
+        monitoredBanks.value =
+                sharedPrefs.getString(
+                        SharedPrefs.MONITORED_BANKS,
+                        "QNB EGYPT,CIB"
+                )
+                        ?: ""
     }
 
     @Composable
@@ -231,6 +247,21 @@ constructor(
     }
 
     @Composable
+    private fun getSmsMonitoringEnabled(): Boolean {
+        return smsMonitoringEnabled.value
+    }
+
+    @Composable
+    private fun getSmsAutoAddEnabled(): Boolean {
+        return smsAutoAddEnabled.value
+    }
+
+    @Composable
+    private fun getMonitoredBanks(): String {
+        return monitoredBanks.value
+    }
+
+    @Composable
     private fun getShowNotificationPermissionDialog(): Boolean {
         return showNotificationPermissionDialog.value
     }
@@ -256,7 +287,9 @@ constructor(
             is SettingsEvent.SetTransfersAsIncomeExpense ->
                     setTransfersAsIncomeExpense(event.treatTransfersAsIncomeExpense)
             is SettingsEvent.SetStartDateOfMonth -> setStartDateOfMonth(event.startDate)
-
+            is SettingsEvent.SetSmsMonitoring -> setSmsMonitoring(event.enabled)
+            is SettingsEvent.SetSmsAutoAdd -> setSmsAutoAdd(event.enabled)
+            is SettingsEvent.SetMonitoredBanks -> setMonitoredBanks(event.banks)
             SettingsEvent.RequestNotificationPermission -> requestNotificationPermission()
             SettingsEvent.DismissNotificationDialog -> dismissNotificationDialog()
             is SettingsEvent.OnPermissionResult -> onPermissionResult(event.granted)
@@ -419,6 +452,27 @@ constructor(
                 }
             }
         }
+    }
+
+    private fun setSmsMonitoring(enabled: Boolean) {
+        smsMonitoringEnabled.value = enabled
+        viewModelScope.launch {
+            sharedPrefs.putBoolean(SharedPrefs.SMS_MONITORING_ENABLED, enabled)
+
+            // Send broadcast to notify SMS monitoring change
+            val intent = Intent("com.ivy.wallet.SMS_MONITORING_CHANGED")
+            context.sendBroadcast(intent)
+        }
+    }
+
+    private fun setSmsAutoAdd(enabled: Boolean) {
+        smsAutoAddEnabled.value = enabled
+        viewModelScope.launch { sharedPrefs.putBoolean(SharedPrefs.SMS_AUTO_ADD_ENABLED, enabled) }
+    }
+
+    private fun setMonitoredBanks(banks: String) {
+        monitoredBanks.value = banks
+        viewModelScope.launch { sharedPrefs.putString(SharedPrefs.MONITORED_BANKS, banks) }
     }
 
     private fun requestNotificationPermission() {

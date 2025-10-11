@@ -89,6 +89,13 @@ fun BoxWithConstraintsScope.SettingsScreen() {
             viewModel.onEvent(SettingsEvent.SetShowNotifications(true))
         }
     }
+    
+    // Add SMS permission handling
+    val smsPermissionManager = rememberSmsPermissionManager { granted ->
+        if (granted) {
+            viewModel.onEvent(SettingsEvent.SetSmsMonitoring(true))
+        }
+    }
 
     UI(
         currencyCode = uiState.currencyCode,
@@ -178,6 +185,18 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         },
         onRequestNotificationPermission = {
             viewModel.onEvent(SettingsEvent.RequestNotificationPermission)
+        },
+        smsMonitoringEnabled = uiState.smsMonitoringEnabled && smsPermissionManager.hasPermissions(),
+        onSetSmsMonitoring = { enabled ->
+            if (enabled) {
+                if (smsPermissionManager.hasPermissions()) {
+                    viewModel.onEvent(SettingsEvent.SetSmsMonitoring(true))
+                } else {
+                    smsPermissionManager.requestPermissionsIfNeeded()
+                }
+            } else {
+                viewModel.onEvent(SettingsEvent.SetSmsMonitoring(false))
+            }
         }
     )
 }
@@ -215,7 +234,9 @@ private fun BoxWithConstraintsScope.UI(
     onSwitchLanguage: () -> Unit = {},
     showNotificationPermissionDialog: Boolean = false,
     onDismissNotificationDialog: () -> Unit = {},
-    onRequestNotificationPermission: () -> Unit = {}
+    onRequestNotificationPermission: () -> Unit = {},
+    smsMonitoringEnabled: Boolean = false,
+    onSetSmsMonitoring: (Boolean) -> Unit = {}
 ) {
     var currencyModalVisible by remember { mutableStateOf(false) }
     var nameModalVisible by remember { mutableStateOf(false) }
@@ -399,6 +420,16 @@ private fun BoxWithConstraintsScope.UI(
                 text = stringResource(R.string.dialy_remainder),
                 description = stringResource(R.string.dialy_remainder_description),
                 icon = R.drawable.ic_modal_reminder
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            AppSwitch(
+                lockApp = smsMonitoringEnabled,
+                onSetLockApp = onSetSmsMonitoring,
+                text = "SMS Bank Monitoring",
+                description = "Monitor bank SMS for automatic expense detection",
+                icon = R.drawable.ic_notification_m
             )
 
             Spacer(Modifier.height(12.dp))

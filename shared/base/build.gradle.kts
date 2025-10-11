@@ -5,3 +5,6 @@ plugins {
 android {
     namespace = "com.ivy.base"
 }
+dependencies {
+    implementation(libs.mlkit.entity.extraction)
+}

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
+import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
@@ -31,6 +32,7 @@ import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.ivy.IvyNavGraph
+import com.ivy.base.legacy.BankSmsParser
 import com.ivy.base.legacy.Theme
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -162,6 +164,8 @@ class RootActivity : AppCompatActivity(), RootScreen {
         setupTimePicker()
         DailyReminder.createNotificationChannel(this)
         DailyReminder.setupDailyReminder(this)
+        BankTransactionNotificationService.createNotificationChannel(this)
+        SmsReceiver.createSmsNotificationChannel(this)
         AddTransactionWidget.updateBroadcast(this)
         AddTransactionWidgetCompact.updateBroadcast(this)
         WalletBalanceWidgetReceiver.updateBroadcast(this)

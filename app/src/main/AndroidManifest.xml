@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="com.ivy.wallet">
 
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -19,6 +20,9 @@
     <!--  Show activity over the lockscreen  -->
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- SMS permissions for bank message monitoring -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
 
     <application
         android:name=".IvyAndroidApp"
@@ -52,12 +56,6 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- Debug Activity for testing features -->
-        <activity
-            android:name=".DebugActivity"
-            android:exported="false"
-            android:screenOrientation="portrait"
-            android:theme="@style/AppTheme" />
         <!-- It fixes HiltWorker injection for newer WorkManager versions -->
         <provider
             android:name="androidx.startup.InitializationProvider"
@@ -104,6 +102,33 @@
             android:name=".DailyReminder"
             android:exported="false" />
 
+        <!-- SMS Receiver for bank transaction monitoring -->
+        <receiver 
+            android:name=".SmsReceiver"
+            android:enabled="true"
+            android:exported="true" android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter android:priority="1000">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver 
+            android:name=".SettingsChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.ivy.wallet.DAILY_REMINDER_CHANGED" />
+                <action android:name="com.ivy.wallet.SMS_MONITORING_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver 
+            android:name=".BankTransactionNotificationReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="DISMISS_TRANSACTION" />
+                <action android:name="QUICK_ADD_TRANSACTION" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".PaymentTileService"

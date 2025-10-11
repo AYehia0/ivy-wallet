@@ -17,6 +17,9 @@ sealed interface SettingsEvent {
         SettingsEvent
 
     data class SetStartDateOfMonth(val startDate: Int) : SettingsEvent
+    data class SetSmsMonitoring(val enabled: Boolean) : SettingsEvent
+    data class SetSmsAutoAdd(val enabled: Boolean) : SettingsEvent
+    data class SetMonitoredBanks(val banks: String) : SettingsEvent
     data object RequestNotificationPermission : SettingsEvent
     data object DismissNotificationDialog : SettingsEvent
     data class OnPermissionResult(val granted: Boolean) : SettingsEvent
