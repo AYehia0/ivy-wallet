@@ -45,14 +45,12 @@ class SmsReceiver : BroadcastReceiver() {
 
             // Initialize ML Kit and process messages when ready
             BankSmsParser.initialize { success ->
-
                 for (message in messages) {
                     processSmsMessage(context, message)
                 }
             }
         } else {
             Log.d("IvyWallet_SmsReceiver", "❌ Not SMS_RECEIVED_ACTION: ${intent.action}")
-        }
         }
     }
 
