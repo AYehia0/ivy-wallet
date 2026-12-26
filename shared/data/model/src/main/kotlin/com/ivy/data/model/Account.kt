@@ -19,4 +19,17 @@ data class Account(
     val icon: IconAsset?,
     val includeInBalance: Boolean,
     override val orderNum: Double,
+    // A default keeps the many existing call sites creating regular accounts
+    @Suppress("DataClassDefaultValues")
+    val type: AccountType = AccountType.Regular,
 ) : Identifiable<AccountId>, Reorderable
+
+enum class AccountType {
+    Regular,
+
+    /**
+     * Tracks physical gold. The balance (from transactions) is the amount invested,
+     * while the market value comes from the gold purchases and the current gold price.
+     */
+    Gold,
+}
