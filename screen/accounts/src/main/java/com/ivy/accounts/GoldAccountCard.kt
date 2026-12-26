@@ -138,7 +138,13 @@ internal fun GoldAccountCard(
                         .align(Alignment.CenterHorizontally)
                         .background(UI.colors.pure, UI.shapes.rFull)
                         .padding(horizontal = 12.dp, vertical = 4.dp),
-                    text = profitPillText(gold, profit, currency, hideBalance),
+                    text = profitPillText(
+                        gold = gold,
+                        profit = profit,
+                        currency = currency,
+                        hidden = hideBalance,
+                        profitWord = stringResource(if (profit >= 0) R.string.gold_profit else R.string.gold_loss)
+                    ),
                     style = UI.typo.nC.style(
                         color = if (profit >= 0) Green else Red,
                         fontWeight = FontWeight.ExtraBold
@@ -158,8 +164,14 @@ private const val Thousand = 1_000.0
 private const val Million = 1_000_000.0
 private const val ShortenFrom = 100_000.0
 
-@Composable
-private fun profitPillText(gold: GoldCardUi, profit: Double, currency: String, hidden: Boolean): String {
+// Not a composable: one that returns a value can't skip recomposition
+private fun profitPillText(
+    gold: GoldCardUi,
+    profit: Double,
+    currency: String,
+    hidden: Boolean,
+    profitWord: String,
+): String {
     val arrow = if (profit >= 0) "▲ " else "▼ "
     val percent = gold.profitPercent?.let { "${if (it >= 0) "+" else ""}${it.format(2)}%" }
     return when {
@@ -167,8 +179,7 @@ private fun profitPillText(gold: GoldCardUi, profit: Double, currency: String, h
         hidden -> arrow + percent.orEmpty()
         // The amount is the headline above: here what it is and how much of what you paid
         gold.isAllSold -> {
-            val word = stringResource(if (profit >= 0) R.string.gold_profit else R.string.gold_loss)
-            arrow + word + percent?.let { "  $it" }.orEmpty()
+            arrow + profitWord + percent?.let { "  $it" }.orEmpty()
         }
         else -> {
             val amount = "${if (profit >= 0) "+" else "-"}${kotlin.math.abs(profit).format(currency)} $currency"
