@@ -1,5 +1,8 @@
 package com.ivy.home
 
+import com.ivy.base.model.TransactionType
+import com.ivy.legacy.ui.component.transaction.SettlePlannedModalData
+import com.ivy.legacy.ui.component.transaction.SettlePlannedForm
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -60,7 +63,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -131,6 +133,10 @@ class HomeViewModel @Inject constructor(
     mutableStateOf<ImmutableList<CustomerJourneyCardModel>>(persistentListOf())
     private var hideBalance by mutableStateOf(false)
     private var hideIncome by mutableStateOf(false)
+
+    /** Hidden amounts were tapped: they stay shown until Home is opened again. */
+    private var revealed = false
+    private var settlePlanned by mutableStateOf<SettlePlannedModalData?>(null)
     private var expanded by mutableStateOf(true)
 
     @Composable
@@ -154,7 +160,8 @@ class HomeViewModel @Inject constructor(
             hideBalance = getHideBalance(),
             expanded = getExpanded(),
             hideIncome = getHideIncome(),
-            shouldShowAccountSpecificColorInTransactions = getShouldShowAccountSpecificColorInTransactions()
+            shouldShowAccountSpecificColorInTransactions = getShouldShowAccountSpecificColorInTransactions(),
+            settlePlanned = settlePlanned,
         )
     }
 
@@ -240,6 +247,8 @@ class HomeViewModel @Inject constructor(
                 HomeEvent.HiddenBalanceClick -> onHiddenBalanceClick()
                 HomeEvent.HiddenIncomeClick -> onHiddenIncomeClick()
                 is HomeEvent.PayOrGetPlanned -> payOrGetPlanned(event.transaction)
+                is HomeEvent.SettlePlanned -> settlePlanned(event.form)
+                HomeEvent.DismissSettlePlanned -> settlePlanned = null
                 is HomeEvent.SkipPlanned -> skipPlanned(event.transaction)
                 is HomeEvent.SkipAllPlanned -> skipAllPlanned(event.transactions)
                 is HomeEvent.SetPeriod -> setPeriod(event.period)
@@ -257,6 +266,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun start() {
+        revealed = false
         suspend {
             val startDay = startDayOfMonthAct(Unit)
             ivyContext.initSelectedPeriodInMemory(
@@ -276,8 +286,8 @@ class HomeViewModel @Inject constructor(
         currentTheme = settings.theme
         name = settings.name
         period = timePeriod
-        this.hideBalance = hideBalance
-        this.hideIncome = hideIncome
+        this.hideBalance = hideBalance && !revealed
+        this.hideIncome = hideIncome && !revealed
 
         // This method is used to restore the theme when user imports locally backed up data
         ivyContext.switchTheme(theme = settings.theme)
@@ -426,23 +436,14 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private suspend fun onHiddenBalanceClick() {
+    // Shows every hidden amount, income included, while you scroll: until Home is opened again
+    private fun onHiddenBalanceClick() {
+        revealed = true
         hideBalance = false
-
-        // Showing Balance fow 5s
-        delay(5000)
-
-        hideBalance = true
-    }
-
-    private suspend fun onHiddenIncomeClick() {
         hideIncome = false
-
-        // Showing Balance fow 5s
-        delay(5000)
-
-        hideIncome = true
     }
+
+    private fun onHiddenIncomeClick(): Unit = onHiddenBalanceClick()
 
     private fun switchTheme() {
         viewModelScope.launch {
@@ -477,10 +478,22 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun payOrGetPlanned(transaction: Transaction) {
+        // Income and expenses ask which account and at what rate: transfers are paid right away
+        if (transaction.type != TransactionType.TRANSFER) {
+            settlePlanned = plannedPaymentsLogic.settleModalData(transaction, baseData.accounts)
+            return
+        }
         plannedPaymentsLogic.payOrGetLegacy(
             transaction = transaction,
             skipTransaction = false
         ) {
+            reload()
+        }
+    }
+
+    private suspend fun settlePlanned(form: SettlePlannedForm) {
+        settlePlanned = null
+        plannedPaymentsLogic.settleInto(form) {
             reload()
         }
     }

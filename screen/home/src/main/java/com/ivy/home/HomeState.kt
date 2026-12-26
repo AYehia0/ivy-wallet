@@ -1,5 +1,6 @@
 package com.ivy.home
 
+import com.ivy.legacy.ui.component.transaction.SettlePlannedModalData
 import androidx.compose.runtime.Immutable
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.TransactionHistoryItem
@@ -34,5 +35,7 @@ data class HomeState(
     val hideBalance: Boolean,
     val hideIncome: Boolean,
     val expanded: Boolean,
-    val shouldShowAccountSpecificColorInTransactions: Boolean
+    val shouldShowAccountSpecificColorInTransactions: Boolean,
+    /** Get / Pay of a planned payment, open while choosing the account and rate. */
+    val settlePlanned: SettlePlannedModalData?,
 )

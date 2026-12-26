@@ -34,7 +34,11 @@ import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.components.IvyIcon
+import com.ivy.base.legacy.Transaction
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
+import java.util.UUID
 import kotlin.math.absoluteValue
 
 @Suppress("LongParameterList")
@@ -55,6 +59,9 @@ fun PlannedPaymentsLazyColumn(
     setOneTimeExpanded: (Boolean) -> Unit,
     setRecurringExpanded: (Boolean) -> Unit,
     listState: LazyListState = rememberLazyListState(),
+    nextPayments: ImmutableMap<UUID, Transaction> = persistentMapOf(),
+    onPayOrGet: (Transaction) -> Unit = {},
+    onSkip: (Transaction) -> Unit = {},
 ) {
     val nav = navigation()
 
@@ -86,7 +93,10 @@ fun PlannedPaymentsLazyColumn(
             recurringIncome = recurringIncome,
             recurringExpenses = recurringExpenses,
             recurringExpanded = recurringExpanded,
-            setRecurringExpanded = setRecurringExpanded
+            setRecurringExpanded = setRecurringExpanded,
+            nextPayments = nextPayments,
+            onPayOrGet = onPayOrGet,
+            onSkip = onSkip,
         )
     }
 }
@@ -110,6 +120,9 @@ private fun LazyListScope.plannedPaymentItems(
     recurringExpenses: Double,
     recurringExpanded: Boolean,
     setRecurringExpanded: (Boolean) -> Unit,
+    nextPayments: ImmutableMap<UUID, Transaction>,
+    onPayOrGet: (Transaction) -> Unit,
+    onSkip: (Transaction) -> Unit,
 ) {
     if (oneTime.isNotEmpty()) {
         item {
@@ -131,6 +144,9 @@ private fun LazyListScope.plannedPaymentItems(
                     categories = categories,
                     accounts = accounts,
                     plannedPayment = item,
+                    nextPayment = nextPayments[item.id],
+                    onPayOrGet = onPayOrGet,
+                    onSkip = onSkip,
                 ) { plannedPaymentRule ->
                     onPlannedPaymentClick(
                         nav = nav,
@@ -162,6 +178,9 @@ private fun LazyListScope.plannedPaymentItems(
                     categories = categories,
                     accounts = accounts,
                     plannedPayment = item,
+                    nextPayment = nextPayments[item.id],
+                    onPayOrGet = onPayOrGet,
+                    onSkip = onSkip,
                 ) { plannedPaymentRule ->
                     onPlannedPaymentClick(
                         nav = nav,

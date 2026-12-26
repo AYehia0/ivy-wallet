@@ -1,5 +1,6 @@
 package com.ivy.planned.list
 
+import com.ivy.legacy.ui.component.transaction.SettlePlannedModal
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.Orange
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import java.time.ZoneOffset
 import java.util.UUID
 
@@ -85,7 +87,10 @@ private fun BoxWithConstraintsScope.UI(
         setRecurringExpanded = {
             onEvent(PlannedPaymentsScreenEvent.OnRecurringPaymentsExpanded(it))
         },
-        listState = rememberScrollPositionListState(key = "plannedPayments")
+        listState = rememberScrollPositionListState(key = "plannedPayments"),
+        nextPayments = state.nextPayments,
+        onPayOrGet = { onEvent(PlannedPaymentsScreenEvent.PayOrGet(it)) },
+        onSkip = { onEvent(PlannedPaymentsScreenEvent.Skip(it)) },
     )
 
     val nav = navigation()
@@ -101,6 +106,11 @@ private fun BoxWithConstraintsScope.UI(
                 )
             )
         }
+    )
+    SettlePlannedModal(
+        modal = state.settle,
+        onSettle = { onEvent(PlannedPaymentsScreenEvent.Settle(it)) },
+        dismiss = { onEvent(PlannedPaymentsScreenEvent.DismissSettle) },
     )
 }
 
@@ -160,7 +170,9 @@ private fun Preview() {
                 recurringExpenses = 1025.5,
                 recurringIncome = 0.0,
                 isOneTimePaymentsExpanded = true,
-                isRecurringPaymentsExpanded = true
+                isRecurringPaymentsExpanded = true,
+                nextPayments = persistentMapOf(),
+                settle = null,
             )
         )
     }
