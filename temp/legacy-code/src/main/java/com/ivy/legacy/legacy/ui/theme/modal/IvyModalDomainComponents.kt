@@ -31,6 +31,7 @@ fun ModalAmountSection(
     Header: (@Composable () -> Unit)? = null,
     amountPaddingTop: Dp = 48.dp,
     amountPaddingBottom: Dp = 48.dp,
+    showAmount: Boolean = true,
     showAmountModal: () -> Unit
 ) {
     Column(
@@ -41,6 +42,11 @@ fun ModalAmountSection(
         IvyDividerLine()
 
         Header?.invoke()
+
+        if (!showAmount) {
+            Spacer(Modifier.height(amountPaddingBottom))
+            return@Column
+        }
 
         Spacer(Modifier.height(amountPaddingTop))
 

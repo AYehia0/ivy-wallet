@@ -15,6 +15,7 @@ import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.ExchangeRatesRepository
+import com.ivy.data.repository.GoldRepository
 import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.legacy.utils.ioThread
@@ -39,7 +40,8 @@ class LogoutLogic @Inject constructor(
     private val writeBudgetDao: WriteBudgetDao,
     private val writeLoanDao: WriteLoanDao,
     private val writeLoanRecordDao: WriteLoanRecordDao,
-    private val exchangeRatesRepository: ExchangeRatesRepository
+    private val exchangeRatesRepository: ExchangeRatesRepository,
+    private val goldRepository: GoldRepository,
 ) {
     suspend fun logout() {
         ioThread {
@@ -67,6 +69,7 @@ class LogoutLogic @Inject constructor(
         writeLoanDao.deleteAll()
         writeLoanRecordDao.deleteAll()
         exchangeRatesRepository.deleteAll()
+        goldRepository.deleteAll()
     }
 
     suspend fun cloudLogout() {

@@ -24,6 +24,7 @@ import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.GoldRepository
 import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
@@ -72,6 +73,7 @@ import com.ivy.legacy.datamodel.Account as LegacyAccount
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
+    private val goldRepository: GoldRepository,
     private val accountDao: AccountDao,
     private val categoryRepository: CategoryRepository,
     private val ivyContext: IvyWalletCtx,
@@ -738,6 +740,7 @@ class TransactionsViewModel @Inject constructor(
         ioThread {
             transactionRepository.deleteAllByAccountId(accountId = AccountId(accountId))
             plannedPaymentRuleWriter.deletedByAccountId(accountId = accountId)
+            goldRepository.deleteAllForAccount(AccountId(accountId))
             accountRepository.deleteById(AccountId(accountId))
 
             nav.back()

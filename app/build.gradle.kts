@@ -132,6 +132,7 @@ dependencies {
     implementation(projects.screen.editTransaction)
     implementation(projects.screen.exchangeRates)
     implementation(projects.screen.features)
+    implementation(projects.screen.gold)
     implementation(projects.screen.home)
     implementation(projects.screen.importData)
     implementation(projects.screen.loans)

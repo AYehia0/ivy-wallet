@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.ivy.data.model.AccountType
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.domain.legacy.ui.IvyColorPicker
@@ -58,6 +59,12 @@ data class AccountModalData(
     val adjustBalanceMode: Boolean = false,
     val forceNonZeroBalance: Boolean = false,
     val autoFocusKeyboard: Boolean = true,
+    /**
+     * Editing from the gold screen: the balance and the currency come from the gold purchases,
+     * so neither can be changed here.
+     */
+    @Suppress("DataClassDefaultValues")
+    val editingGold: Boolean = false,
     val id: UUID = UUID.randomUUID()
 )
 
@@ -88,6 +95,9 @@ fun BoxWithConstraintsScope.AccountModal(
     var includeInBalance by remember(modal) {
         mutableStateOf(account?.includeInBalance ?: true)
     }
+    var isGold by remember(modal) {
+        mutableStateOf(account?.isGold ?: false)
+    }
 
     var amountModalVisible by remember { mutableStateOf(false) }
     var currencyModalVisible by remember { mutableStateOf(false) }
@@ -115,6 +125,7 @@ fun BoxWithConstraintsScope.AccountModal(
                     icon = icon,
                     amount = amount,
                     includeInBalance = includeInBalance,
+                    isGold = isGold,
 
                     onCreateAccount = onCreateAccount,
                     onEditAccount = onEditAccount,
@@ -169,12 +180,14 @@ fun BoxWithConstraintsScope.AccountModal(
 
         ModalAmountSection(
             Header = {
-                Spacer(Modifier.height(16.dp))
+                if (modal?.editingGold != true) {
+                    Spacer(Modifier.height(16.dp))
 
-                AccountCurrency(
-                    currencyCode = currencyCode
-                ) {
-                    currencyModalVisible = true
+                    AccountCurrency(
+                        currencyCode = currencyCode
+                    ) {
+                        currencyModalVisible = true
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -188,12 +201,24 @@ fun BoxWithConstraintsScope.AccountModal(
                 ) {
                     includeInBalance = it
                 }
+
+                IvyCheckboxWithText(
+                    modifier = Modifier
+                        .padding(start = 16.dp)
+                        .align(Alignment.Start)
+                        .testTag("account_modal_gold"),
+                    text = stringResource(R.string.gold_account),
+                    checked = isGold
+                ) {
+                    isGold = it
+                }
             },
             label = stringResource(R.string.enter_account_balance).uppercase(),
             currency = currencyCode,
             amount = amount,
             amountPaddingTop = 40.dp,
             amountPaddingBottom = 40.dp,
+            showAmount = modal?.editingGold != true,
         ) {
             amountModalVisible = true
         }
@@ -221,6 +246,7 @@ fun BoxWithConstraintsScope.AccountModal(
                 icon = icon,
                 amount = newAmount,
                 includeInBalance = includeInBalance,
+                isGold = isGold,
 
                 onCreateAccount = onCreateAccount,
                 onEditAccount = onEditAccount,
@@ -263,6 +289,7 @@ private fun save(
     icon: String?,
     amount: Double,
     includeInBalance: Boolean,
+    isGold: Boolean,
 
     onCreateAccount: (CreateAccountData) -> Unit,
     onEditAccount: (Account, balance: Double) -> Unit,
@@ -275,7 +302,8 @@ private fun save(
                 currency = currency,
                 includeInBalance = includeInBalance,
                 icon = icon,
-                color = color.toArgb()
+                color = color.toArgb(),
+                type = if (isGold) AccountType.Gold else AccountType.Regular,
             ),
             amount
         )
@@ -287,7 +315,8 @@ private fun save(
                 color = color,
                 icon = icon,
                 balance = amount,
-                includeBalance = includeInBalance
+                includeBalance = includeInBalance,
+                type = if (isGold) AccountType.Gold else AccountType.Regular,
             )
         )
     }
