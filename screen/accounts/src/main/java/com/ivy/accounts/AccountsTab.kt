@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.ivy.base.legacy.Theme
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
+import com.ivy.data.model.AccountType
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
@@ -45,6 +46,7 @@ import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.rememberSwipeListenerState
+import com.ivy.navigation.GoldScreen
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
@@ -61,6 +63,7 @@ import com.ivy.wallet.ui.theme.dynamicContrast
 import com.ivy.wallet.ui.theme.findContrastTextColor
 import com.ivy.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import java.util.UUID
 
 @Composable
@@ -151,6 +154,15 @@ private fun BoxWithConstraintsScope.UI(
         }
         items(state.accountsData) {
             Spacer(Modifier.height(16.dp))
+            if (it.account.type == AccountType.Gold) {
+                GoldAccountCard(
+                    accountData = it,
+                    gold = state.goldCards[it.account.id.value],
+                ) {
+                    nav.navigateTo(GoldScreen(accountId = it.account.id.value))
+                }
+                return@items
+            }
             AccountCard(
                 baseCurrency = state.baseCurrency,
                 accountData = it,
@@ -416,7 +428,8 @@ private fun PreviewAccountsTabCompactModeDisabled(theme: Theme = Theme.LIGHT) {
             totalBalanceWithoutExcludedText = "BGN 25.54",
             reorderVisible = false,
             compactAccountsModeEnabled = false,
-            hideTotalBalance = false
+            hideTotalBalance = false,
+            goldCards = persistentMapOf(),
         )
         UI(state = state)
     }
@@ -503,7 +516,8 @@ private fun PreviewAccountsTabCompactModeEnabled(theme: Theme = Theme.LIGHT) {
             totalBalanceWithoutExcludedText = "BGN 25.54",
             reorderVisible = false,
             compactAccountsModeEnabled = true,
-            hideTotalBalance = false
+            hideTotalBalance = false,
+            goldCards = persistentMapOf(),
         )
         UI(state = state)
     }
