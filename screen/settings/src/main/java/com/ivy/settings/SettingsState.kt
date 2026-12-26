@@ -11,6 +11,7 @@ data class SettingsState(
     val hideCurrentBalance: Boolean,
     val dailyReminder: Boolean,
     val hideIncome: Boolean,
+    val hideAccountsBalance: Boolean,
     val treatTransfersAsIncomeExpense: Boolean,
     val startDateOfMonth: String,
     val progressState: Boolean,

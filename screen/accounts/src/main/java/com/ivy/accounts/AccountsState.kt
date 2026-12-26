@@ -18,6 +18,8 @@ data class AccountsState(
     val compactAccountsModeEnabled: Boolean,
     val hideTotalBalance: Boolean,
     val goldCards: ImmutableMap<UUID, GoldCardUi>,
+    /** "Hide balance" is on: balances show as **** until tapped. */
+    val hideBalance: Boolean,
 )
 
 /** What a gold account shows on its card instead of the monthly income/expenses. */

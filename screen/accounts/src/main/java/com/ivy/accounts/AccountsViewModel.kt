@@ -71,6 +71,10 @@ class AccountsViewModel @Inject constructor(
     private var totalBalanceWithoutExcludedText by mutableStateOf("")
     private var reorderVisible by mutableStateOf(false)
     private var goldCards by mutableStateOf(persistentMapOf<UUID, GoldCardUi>())
+    private var hideBalance by mutableStateOf(false)
+
+    /** Hidden amounts were tapped: they stay shown until the tab is opened again. */
+    private var revealed = false
 
     init {
         viewModelScope.launch {
@@ -105,6 +109,7 @@ class AccountsViewModel @Inject constructor(
             compactAccountsModeEnabled = getCompactAccountsMode(),
             hideTotalBalance = getHideTotalBalance(),
             goldCards = goldCards,
+            hideBalance = hideBalance,
         )
     }
 
@@ -158,6 +163,7 @@ class AccountsViewModel @Inject constructor(
             when (event) {
                 is AccountsEvent.OnReorder -> reorder(event.reorderedList)
                 is AccountsEvent.OnReorderModalVisible -> reorderModalVisible(event.reorderVisible)
+                AccountsEvent.OnHiddenBalanceClick -> revealBalance()
             }
         }
     }
@@ -173,12 +179,20 @@ class AccountsViewModel @Inject constructor(
     }
 
     private fun onStart() {
+        revealed = false
         viewModelScope.launch(Dispatchers.Default) {
             startInternally()
         }
     }
 
+    // Stays shown while you scroll: until the tab is opened again
+    private fun revealBalance() {
+        revealed = true
+        hideBalance = false
+    }
+
     private suspend fun startInternally() {
+        hideBalance = !revealed && sharedPrefs.getBoolean(SharedPrefs.HIDE_ACCOUNTS_BALANCE, false)
         val period = com.ivy.legacy.data.model.TimePeriod.currentMonth(
             startDayOfMonth = ivyContext.startDayOfMonth
         ) // this must be monthly
@@ -259,3 +273,5 @@ class AccountsViewModel @Inject constructor(
         reorderVisible = visible
     }
 }
+
+/** How long a tap shows hidden balances, like on the Home screen. */

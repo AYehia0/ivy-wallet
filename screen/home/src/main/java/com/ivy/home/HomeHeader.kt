@@ -261,7 +261,9 @@ fun CashFlowInfo(
             monthlyIncome = monthlyIncome,
             monthlyExpenses = monthlyExpenses,
             hideIncome = hideIncome,
-            onHiddenIncomeClick = onHiddenIncomeClick
+            onHiddenIncomeClick = onHiddenIncomeClick,
+            hideBalance = hideBalance,
+            onHiddenBalanceClick = onHiddenBalanceClick,
         )
 
         val cashflow = monthlyIncome - monthlyExpenses
@@ -298,6 +300,8 @@ private fun IncomeExpenses(
     monthlyExpenses: Double,
     hideIncome: Boolean,
     onHiddenIncomeClick: () -> Unit,
+    hideBalance: Boolean,
+    onHiddenBalanceClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -315,9 +319,12 @@ private fun IncomeExpenses(
             label = stringResource(R.string.income),
             currency = currency,
             amount = monthlyIncome,
-            testTag = "home_card_income"
+            testTag = "home_card_income",
+            hidden = hideBalance || hideIncome,
         ) {
-            if (hideIncome) {
+            if (hideBalance) {
+                onHiddenBalanceClick()
+            } else if (hideIncome) {
                 onHiddenIncomeClick()
             } else {
                 nav.navigateTo(
@@ -339,12 +346,17 @@ private fun IncomeExpenses(
             currency = currency,
             amount = monthlyExpenses.absoluteValue,
             testTag = "home_card_expense",
+            hidden = hideBalance,
         ) {
-            nav.navigateTo(
-                PieChartStatisticScreen(
-                    type = TransactionType.EXPENSE,
-                ),
-            )
+            if (hideBalance) {
+                onHiddenBalanceClick()
+            } else {
+                nav.navigateTo(
+                    PieChartStatisticScreen(
+                        type = TransactionType.EXPENSE,
+                    ),
+                )
+            }
         }
 
         Spacer(Modifier.width(16.dp))
@@ -361,6 +373,7 @@ private fun RowScope.HeaderCard(
     currency: String,
     amount: Double,
     testTag: String,
+    hidden: Boolean,
     onClick: () -> Unit,
 ) {
     Column(
@@ -414,6 +427,7 @@ private fun RowScope.HeaderCard(
                 currency = currency,
                 textColor = textColor,
                 shortenBigNumbers = true,
+                hidden = hidden,
             )
 
             Spacer(Modifier.width(4.dp))

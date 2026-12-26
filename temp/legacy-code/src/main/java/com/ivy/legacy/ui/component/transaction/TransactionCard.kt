@@ -101,6 +101,7 @@ fun TransactionCard(
     onPayOrGet: (Transaction) -> Unit,
     modifier: Modifier = Modifier,
     onSkipTransaction: (Transaction) -> Unit = {},
+    hideAmount: Boolean = false,
     onClick: (Transaction) -> Unit,
 ) {
     Column(
@@ -205,10 +206,15 @@ fun TransactionCard(
                 transaction.dueDate?.toLocalDateTime()
             },
             currency = transactionCurrency,
-            amount = transaction.amount.toDouble()
+            amount = transaction.amount.toDouble(),
+            hidden = hideAmount,
         )
 
-        if (transaction.type == TransactionType.TRANSFER && toAccountCurrency != transactionCurrency) {
+        if (
+            !hideAmount &&
+            transaction.type == TransactionType.TRANSFER &&
+            toAccountCurrency != transactionCurrency
+        ) {
             Text(
                 modifier = Modifier.padding(start = 68.dp),
                 text = "${
@@ -562,7 +568,8 @@ fun TypeAmountCurrency(
     dueDate: LocalDateTime?,
     currency: String,
     amount: Double,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hidden: Boolean = false,
 ) {
     Row(
         modifier = modifier.testTag("type_amount_currency"),
@@ -637,7 +644,8 @@ fun TypeAmountCurrency(
         AmountCurrencyB1(
             amount = amount,
             currency = currency,
-            textColor = style.textColor
+            textColor = style.textColor,
+            hidden = hidden
         )
 
         Spacer(Modifier.width(24.dp))

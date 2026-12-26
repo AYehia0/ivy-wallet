@@ -33,6 +33,7 @@ fun IncomeExpensesRow(
     expensesLabel: String = stringResource(R.string.expenses_uppercase),
     center: Boolean = true,
     dividerSpacer: Dp? = null,
+    hidden: Boolean = false,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -47,7 +48,8 @@ fun IncomeExpensesRow(
             label = incomeLabel,
             amount = income,
             currency = currency,
-            center = center
+            center = center,
+            hidden = hidden,
         )
 
         if (center) {
@@ -79,7 +81,8 @@ fun IncomeExpensesRow(
             label = expensesLabel,
             amount = expenses,
             currency = currency,
-            center = center
+            center = center,
+            hidden = hidden,
         )
 
         if (center) {
@@ -94,7 +97,8 @@ private fun LabelAmountColumn(
     amount: Double,
     currency: String,
     textColor: Color,
-    center: Boolean
+    center: Boolean,
+    hidden: Boolean,
 ) {
     Column(
         horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start
@@ -112,11 +116,18 @@ private fun LabelAmountColumn(
         Row(
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AmountCurrencyB1(
-                textColor = textColor,
-                amount = amount,
-                currency = currency
-            )
+            if (hidden) {
+                Text(
+                    text = "**** $currency",
+                    style = UI.typo.nB1.style(color = textColor, fontWeight = FontWeight.Bold)
+                )
+            } else {
+                AmountCurrencyB1(
+                    textColor = textColor,
+                    amount = amount,
+                    currency = currency
+                )
+            }
         }
     }
 }

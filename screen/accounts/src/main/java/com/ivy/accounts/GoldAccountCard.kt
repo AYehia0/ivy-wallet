@@ -25,6 +25,8 @@ import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.utils.format
+import com.ivy.legacy.utils.rememberInteractionSource
+import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.Red
@@ -47,6 +49,8 @@ private val GoldBorder = Color(0xFFD4A62A)
 internal fun GoldAccountCard(
     accountData: AccountData,
     gold: GoldCardUi?,
+    hideBalance: Boolean,
+    onHiddenBalanceClick: () -> Unit,
     onClick: () -> Unit,
 ) {
     val account = accountData.account
@@ -107,8 +111,17 @@ internal fun GoldAccountCard(
 
             Spacer(Modifier.height(4.dp))
             BalanceRow(
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .then(
+                        if (hideBalance) {
+                            Modifier.clickableNoIndication(rememberInteractionSource(), onHiddenBalanceClick)
+                        } else {
+                            Modifier
+                        }
+                    ),
                 textColor = contrastColor,
+                hiddenMode = hideBalance,
                 currency = currency,
                 // All sold: what you made (or lost) is what's left to show
                 balance = if (gold?.isAllSold == true) gold.profit ?: 0.0 else gold?.marketValue ?: accountData.balance,
@@ -125,21 +138,7 @@ internal fun GoldAccountCard(
                         .align(Alignment.CenterHorizontally)
                         .background(UI.colors.pure, UI.shapes.rFull)
                         .padding(horizontal = 12.dp, vertical = 4.dp),
-                    text = if (gold.isAllSold) {
-                        // The amount is the headline above: here what it is and how much of what you paid
-                        buildString {
-                            append(if (profit >= 0) "▲ " else "▼ ")
-                            append(stringResource(if (profit >= 0) R.string.gold_profit else R.string.gold_loss))
-                            gold.profitPercent?.let { append("  ${if (it >= 0) "+" else ""}${it.format(2)}%") }
-                        }
-                    } else {
-                        buildString {
-                            append(if (profit >= 0) "▲ +" else "▼ -")
-                            append(kotlin.math.abs(profit).format(currency))
-                            append(" $currency")
-                            gold.profitPercent?.let { append("  (${if (it >= 0) "+" else ""}${it.format(2)}%)") }
-                        }
-                    },
+                    text = profitPillText(gold, profit, currency, hideBalance),
                     style = UI.typo.nC.style(
                         color = if (profit >= 0) Green else Red,
                         fontWeight = FontWeight.ExtraBold
@@ -150,7 +149,7 @@ internal fun GoldAccountCard(
         }
 
         Spacer(Modifier.height(12.dp))
-        GoldStats(gold = gold, fallbackBalance = accountData.balance, currency = currency)
+        GoldStats(gold = gold, fallbackBalance = accountData.balance, currency = currency, hidden = hideBalance)
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -160,35 +159,57 @@ private const val Million = 1_000_000.0
 private const val ShortenFrom = 100_000.0
 
 @Composable
-private fun GoldStats(gold: GoldCardUi?, fallbackBalance: Double, currency: String) {
+private fun profitPillText(gold: GoldCardUi, profit: Double, currency: String, hidden: Boolean): String {
+    val arrow = if (profit >= 0) "▲ " else "▼ "
+    val percent = gold.profitPercent?.let { "${if (it >= 0) "+" else ""}${it.format(2)}%" }
+    return when {
+        // The percentage alone doesn't tell how much money it is
+        hidden -> arrow + percent.orEmpty()
+        // The amount is the headline above: here what it is and how much of what you paid
+        gold.isAllSold -> {
+            val word = stringResource(if (profit >= 0) R.string.gold_profit else R.string.gold_loss)
+            arrow + word + percent?.let { "  $it" }.orEmpty()
+        }
+        else -> {
+            val amount = "${if (profit >= 0) "+" else "-"}${kotlin.math.abs(profit).format(currency)} $currency"
+            arrow + amount + percent?.let { "  ($it)" }.orEmpty()
+        }
+    }
+}
+
+@Composable
+private fun GoldStats(gold: GoldCardUi?, fallbackBalance: Double, currency: String, hidden: Boolean) {
+    // Amounts and weight show as **** with "Hide balance": weight times price is the value
+    fun shown(value: String): String = if (hidden) "****" else value
+
     Row(modifier = Modifier.padding(horizontal = 20.dp)) {
         if (gold?.isAllSold == true) {
             GoldStat(
                 modifier = Modifier.weight(1f),
                 label = stringResource(R.string.gold_card_bought),
-                value = "${gold.totalPaid.compact(currency)} $currency",
+                value = shown("${gold.totalPaid.compact(currency)} $currency"),
             )
             GoldStat(
                 modifier = Modifier.weight(1f),
                 label = stringResource(R.string.gold_card_sold_for),
-                value = "${gold.soldFor.compact(currency)} $currency",
+                value = shown("${gold.soldFor.compact(currency)} $currency"),
             )
             GoldStat(
                 modifier = Modifier.weight(1f),
                 label = stringResource(R.string.gold_sold_weight),
-                value = "${gold.soldGrams.format(2)} g",
+                value = shown("${gold.soldGrams.format(2)} g"),
             )
             return@Row
         }
         GoldStat(
             modifier = Modifier.weight(1f),
             label = stringResource(R.string.gold_invested),
-            value = "${(gold?.invested ?: fallbackBalance).compact(currency)} $currency",
+            value = shown("${(gold?.invested ?: fallbackBalance).compact(currency)} $currency"),
         )
         GoldStat(
             modifier = Modifier.weight(1f),
             label = stringResource(R.string.gold_total_weight),
-            value = "${(gold?.totalGrams ?: 0.0).format(2)} g",
+            value = shown("${(gold?.totalGrams ?: 0.0).format(2)} g"),
         )
         GoldStat(
             modifier = Modifier.weight(1f),

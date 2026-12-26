@@ -22,6 +22,7 @@ import com.ivy.legacy.utils.dateNowLocal
 import com.ivy.legacy.utils.dateNowUTC
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.formatLocal
+import com.ivy.wallet.ui.theme.wallet.HiddenAmount
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.Green
@@ -34,7 +35,8 @@ fun HistoryDateDivider(
     spacerTop: Dp,
     baseCurrency: String,
     income: Double,
-    expenses: Double
+    expenses: Double,
+    hideAmount: Boolean = false,
 ) {
     Spacer(Modifier.height(spacerTop))
 
@@ -84,7 +86,7 @@ fun HistoryDateDivider(
 
         val cashflow = income - expenses
         Text(
-            text = "${cashflow.format(baseCurrency)} $baseCurrency",
+            text = "${if (hideAmount) HiddenAmount else cashflow.format(baseCurrency)} $baseCurrency",
             style = UI.typo.nB2.style(
                 fontWeight = FontWeight.Bold,
                 color = if (cashflow > 0) Green else Gray
