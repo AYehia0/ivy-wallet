@@ -1,5 +1,6 @@
 package com.ivy.gold.component
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -179,7 +180,7 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
         Spacer(Modifier.height(24.dp))
         ChipsRow {
             GoldItemKind.entries.forEach { option ->
-                Chip(text = kindName(option), selected = kind == option) { kind = option }
+                Chip(text = stringResource(kindNameRes(option)), selected = kind == option) { kind = option }
             }
         }
 
@@ -335,15 +336,14 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
 internal fun String.trimZeros(): String =
     if (contains('.')) trimEnd('0').trimEnd('.') else this
 
-@Composable
-private fun kindName(kind: GoldItemKind): String = stringResource(
-    when (kind) {
-        GoldItemKind.Bar -> R.string.gold_kind_bar
-        GoldItemKind.Jewelry -> R.string.gold_kind_jewelry
-        GoldItemKind.Coin -> R.string.gold_kind_coin
-        GoldItemKind.Custom -> R.string.gold_kind_custom
-    }
-)
+// A plain lookup, not a composable that returns a value: those can't skip recomposition
+@StringRes
+private fun kindNameRes(kind: GoldItemKind): Int = when (kind) {
+    GoldItemKind.Bar -> R.string.gold_kind_bar
+    GoldItemKind.Jewelry -> R.string.gold_kind_jewelry
+    GoldItemKind.Coin -> R.string.gold_kind_coin
+    GoldItemKind.Custom -> R.string.gold_kind_custom
+}
 
 @Composable
 internal fun SectionLabel(text: String) {

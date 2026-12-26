@@ -1,5 +1,6 @@
 package com.ivy.gold.component
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -387,7 +388,7 @@ private fun PieceRow(
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = piece.label ?: kindName(piece.kind),
+                text = piece.label ?: stringResource(kindNameRes(piece.kind)),
                 style = UI.typo.b2.style(fontWeight = FontWeight.ExtraBold)
             )
             Text(
@@ -445,7 +446,7 @@ private fun SellResultCard(received: Double, cost: Double, currency: String) {
         ResultRow(
             label = stringResource(R.string.gold_sale_result),
             amount = signed(profit, currency),
-            color = profitColor(profit),
+            color = profitColor(profit, UI.colors.gray),
             bold = true,
         )
     }
@@ -472,15 +473,14 @@ private fun ResultRow(label: String, amount: String, color: Color, bold: Boolean
     }
 }
 
-@Composable
-private fun kindName(kind: GoldItemKind): String = stringResource(
-    when (kind) {
-        GoldItemKind.Bar -> R.string.gold_kind_bar
-        GoldItemKind.Jewelry -> R.string.gold_kind_jewelry
-        GoldItemKind.Coin -> R.string.gold_kind_coin
-        GoldItemKind.Custom -> R.string.gold_kind_custom
-    }
-)
+// A plain lookup, not a composable that returns a value: those can't skip recomposition
+@StringRes
+private fun kindNameRes(kind: GoldItemKind): Int = when (kind) {
+    GoldItemKind.Bar -> R.string.gold_kind_bar
+    GoldItemKind.Jewelry -> R.string.gold_kind_jewelry
+    GoldItemKind.Coin -> R.string.gold_kind_coin
+    GoldItemKind.Custom -> R.string.gold_kind_custom
+}
 
 @Suppress("MagicNumber")
 @Preview

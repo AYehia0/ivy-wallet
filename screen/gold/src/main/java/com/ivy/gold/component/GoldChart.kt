@@ -231,14 +231,17 @@ private fun ChartReadout(point: GoldChartPoint, currency: String, showTime: Bool
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = signed(profit, currency),
-                style = UI.typo.nB1.style(color = profitColor(profit), fontWeight = FontWeight.ExtraBold)
+                style = UI.typo.nB1.style(
+                    color = profitColor(profit, UI.colors.gray),
+                    fontWeight = FontWeight.ExtraBold
+                )
             )
             point.profitPercent?.let { percent ->
                 Spacer(Modifier.width(8.dp))
                 Text(
                     modifier = Modifier.padding(bottom = 2.dp),
                     text = "(${signedPercent(percent)})",
-                    style = UI.typo.nB2.style(color = profitColor(profit), fontWeight = FontWeight.Bold)
+                    style = UI.typo.nB2.style(color = profitColor(profit, UI.colors.gray), fontWeight = FontWeight.Bold)
                 )
             }
         }
@@ -440,9 +443,9 @@ private fun nearestIndex(points: List<GoldChartPoint>, x: Float, width: Float): 
     return points.indices.reversed().minByOrNull { abs(geometry.x(it) - x) }
 }
 
-@Composable
-internal fun profitColor(amount: Double?): Color = when {
-    amount == null -> UI.colors.gray
+// Not a composable: one that returns a value can't skip recomposition
+internal fun profitColor(amount: Double?, neutral: Color): Color = when {
+    amount == null -> neutral
     amount >= 0.0 -> Green
     else -> Red
 }

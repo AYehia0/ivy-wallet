@@ -46,13 +46,13 @@ internal fun ProfitBreakdown(
         BreakdownRow(
             label = stringResource(R.string.gold_breakdown_price, signed(priceChange / grams, currency)),
             amount = signed(priceChange, currency),
-            amountColor = profitColor(priceChange),
+            amountColor = profitColor(priceChange, UI.colors.gray),
         )
         Spacer(Modifier.height(4.dp))
         BreakdownRow(
             label = stringResource(R.string.gold_breakdown_workmanship),
             amount = if (workmanship > 0.0) signed(-workmanship, currency) else "${0.0.format(currency)} $currency",
-            amountColor = if (workmanship > 0.0) profitColor(-workmanship) else UI.colors.gray,
+            amountColor = if (workmanship > 0.0) profitColor(-workmanship, UI.colors.gray) else UI.colors.gray,
         )
         Spacer(Modifier.height(8.dp))
         Box(
@@ -72,7 +72,10 @@ internal fun ProfitBreakdown(
             Text(
                 text = signed(profit, currency) +
                     if (paid > 0.0) "  (${signedPercent(profit / paid * Percent)})" else "",
-                style = UI.typo.nB2.style(color = profitColor(profit), fontWeight = FontWeight.ExtraBold)
+                style = UI.typo.nB2.style(
+                    color = profitColor(profit, UI.colors.gray),
+                    fontWeight = FontWeight.ExtraBold
+                )
             )
         }
     }

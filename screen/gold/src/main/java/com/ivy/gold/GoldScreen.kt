@@ -1,5 +1,6 @@
 package com.ivy.gold
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -540,7 +541,7 @@ private fun ProfitRow(summary: GoldSummaryUi, currency: String, itemColor: Color
                     append("%)")
                 }
             },
-            style = UI.typo.nB2.style(color = profitColor(profit), fontWeight = FontWeight.ExtraBold)
+            style = UI.typo.nB2.style(color = profitColor(profit, UI.colors.gray), fontWeight = FontWeight.ExtraBold)
         )
         Spacer(Modifier.width(8.dp))
         Text(
@@ -713,7 +714,7 @@ private fun PurchaseCard(purchase: GoldPurchaseUi, onClick: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = purchase.label ?: kindName(purchase.kind),
+                    text = purchase.label ?: stringResource(kindNameRes(purchase.kind)),
                     style = UI.typo.b1.style(fontWeight = FontWeight.ExtraBold)
                 )
                 Text(
@@ -862,7 +863,10 @@ private fun SaleCard(sale: GoldSaleGroupUi, onClick: () -> Unit) {
                 )
                 Text(
                     text = signed(sale.profit, sale.currency),
-                    style = UI.typo.nB2.style(color = profitColor(sale.profit), fontWeight = FontWeight.ExtraBold)
+                    style = UI.typo.nB2.style(
+                        color = profitColor(sale.profit, UI.colors.gray),
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 )
             }
         }
@@ -910,15 +914,14 @@ private fun kindIcon(kind: GoldItemKind): Int = when (kind) {
     GoldItemKind.Custom -> R.drawable.ic_vue_money_card_coin
 }
 
-@Composable
-private fun kindName(kind: GoldItemKind): String = stringResource(
-    when (kind) {
-        GoldItemKind.Bar -> R.string.gold_kind_bar
-        GoldItemKind.Jewelry -> R.string.gold_kind_jewelry
-        GoldItemKind.Coin -> R.string.gold_kind_coin
-        GoldItemKind.Custom -> R.string.gold_kind_custom
-    }
-)
+// A plain lookup, not a composable that returns a value: those can't skip recomposition
+@StringRes
+private fun kindNameRes(kind: GoldItemKind): Int = when (kind) {
+    GoldItemKind.Bar -> R.string.gold_kind_bar
+    GoldItemKind.Jewelry -> R.string.gold_kind_jewelry
+    GoldItemKind.Coin -> R.string.gold_kind_coin
+    GoldItemKind.Custom -> R.string.gold_kind_custom
+}
 
 private fun Double.formatGrams(): String {
     val text = this.format(GramDecimals)
