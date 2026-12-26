@@ -20,17 +20,17 @@ fun rememberNotificationPermissionManager(
     onPermissionResult: (Boolean) -> Unit = {}
 ): NotificationPermissionManager {
     val context = LocalContext.current
-    
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         onPermissionResult(isGranted)
     }
-    
+
     return remember {
         NotificationPermissionManager(
             context = context,
-            requestPermission = { 
+            requestPermission = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
@@ -43,7 +43,7 @@ class NotificationPermissionManager(
     private val context: Context,
     private val requestPermission: () -> Unit
 ) {
-    
+
     /**
      * Check if notification permission is granted
      */
@@ -58,7 +58,7 @@ class NotificationPermissionManager(
             notificationManager.areNotificationsEnabled()
         }
     }
-    
+
     /**
      * Request notification permission (Android 13+) or return false for older versions
      */
@@ -74,7 +74,7 @@ class NotificationPermissionManager(
             false // Older Android - handle via settings dialog
         }
     }
-    
+
     /**
      * Check if this is Android 13+ where we can request permission directly
      */

@@ -1,6 +1,8 @@
 package com.ivy.settings
 
-import androidx.compose.material3.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 
 @Composable
@@ -17,7 +19,8 @@ fun NotificationPermissionDialog(
             },
             text = {
                 Text(
-                    "To receive notifications from Ivy Wallet, please enable notifications for this app in your device settings."
+                    "To receive notifications from Ivy Wallet, " +
+                        "please enable notifications for this app in your device settings."
                 )
             },
             confirmButton = {

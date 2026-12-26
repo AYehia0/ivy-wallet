@@ -89,7 +89,7 @@ fun BoxWithConstraintsScope.SettingsScreen() {
             viewModel.onEvent(SettingsEvent.SetShowNotifications(true))
         }
     }
-    
+
     // Add SMS permission handling
     val smsPermissionManager = rememberSmsPermissionManager { granted ->
         if (granted) {

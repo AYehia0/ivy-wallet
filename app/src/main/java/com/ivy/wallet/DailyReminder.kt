@@ -39,7 +39,7 @@ class DailyReminder : BroadcastReceiver() {
 
         fun setupDailyReminder(context: Context) {
             val sharedPrefs = SharedPrefs(context)
-            
+
             // Check if daily reminder is enabled
             if (!sharedPrefs.getBoolean(SharedPrefs.GET_DIALY_REMINDER, false)) {
                 cancelDailyReminder(context)
@@ -47,10 +47,10 @@ class DailyReminder : BroadcastReceiver() {
             }
 
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            
+
             // Setup morning reminder (9 AM)
             setupAlarm(context, alarmManager, MORNING_HOUR, MORNING_ALARM_ID)
-            
+
             // Setup evening reminder (8 PM)
             setupAlarm(context, alarmManager, EVENING_HOUR, EVENING_ALARM_ID)
         }
@@ -58,9 +58,9 @@ class DailyReminder : BroadcastReceiver() {
         private fun setupAlarm(context: Context, alarmManager: AlarmManager, hour: Int, alarmId: Int) {
             val intent = Intent(context, DailyReminder::class.java)
             val pendingIntent = PendingIntent.getBroadcast(
-                context, 
-                alarmId, 
-                intent, 
+                context,
+                alarmId,
+                intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
@@ -69,7 +69,7 @@ class DailyReminder : BroadcastReceiver() {
                 set(Calendar.HOUR_OF_DAY, hour)
                 set(Calendar.MINUTE, 0)
                 set(Calendar.SECOND, 0)
-                
+
                 // If the time has already passed today, schedule for tomorrow
                 if (timeInMillis <= System.currentTimeMillis()) {
                     add(Calendar.DAY_OF_MONTH, 1)
@@ -86,23 +86,23 @@ class DailyReminder : BroadcastReceiver() {
 
         fun cancelDailyReminder(context: Context) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            
+
             // Cancel morning alarm
             val morningIntent = Intent(context, DailyReminder::class.java)
             val morningPendingIntent = PendingIntent.getBroadcast(
-                context, 
-                MORNING_ALARM_ID, 
-                morningIntent, 
+                context,
+                MORNING_ALARM_ID,
+                morningIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             alarmManager.cancel(morningPendingIntent)
-            
+
             // Cancel evening alarm
             val eveningIntent = Intent(context, DailyReminder::class.java)
             val eveningPendingIntent = PendingIntent.getBroadcast(
-                context, 
-                EVENING_ALARM_ID, 
-                eveningIntent, 
+                context,
+                EVENING_ALARM_ID,
+                eveningIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             alarmManager.cancel(eveningPendingIntent)
@@ -127,12 +127,12 @@ class DailyReminder : BroadcastReceiver() {
         }
 
         val pendingIntent = PendingIntent.getActivity(
-            context, 
-            0, 
-            intent, 
+            context,
+            0,
+            intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        
+
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.ivy.ui.R.drawable.ic_notification)
             .setContentTitle(context.getString(com.ivy.ui.R.string.notification_1))
