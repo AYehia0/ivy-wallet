@@ -199,6 +199,17 @@
     <string name="yesterday">Yesterday</string>
     <string name="tomorrow">Tomorrow</string>
     <string name="due_on">Due on %1$s</string>
+    <string name="planned_payment_next">Next: %1$s</string>
+    <string name="settle_get_title">Get payment</string>
+    <string name="settle_pay_title">Pay payment</string>
+    <string name="settle_planned_amount">Planned amount</string>
+    <string name="settle_into">Into account</string>
+    <string name="settle_from">From account</string>
+    <string name="settle_rate">Exchange rate</string>
+    <string name="settle_rate_value">1 %1$s = %2$s %3$s</string>
+    <string name="settle_you_get">You get</string>
+    <string name="settle_you_pay">You pay</string>
+    <string name="settle_rate_hint">From the app\'s exchange rates. Change the rate or the final amount to match your bank.</string>
     <string name="upcoming">Upcoming</string>
     <string name="overdue">Overdue</string>
     <string name="expenses_lowercase">expenses</string>
@@ -247,9 +258,11 @@
     <string name="dialy_remainder">Get Daily reminders</string>
     <string name="dialy_remainder_description">Remind me to add my transactions every day, twice a day (requires notification permission)</string>
     <string name="hide_balance">Hide balance</string>
-    <string name="hide_balance_description">Tap on the hidden balance to reveal it for 5s</string>
+    <string name="hide_balance_description">Hides the balance, income, expenses, upcoming and transaction amounts on Home. Tap a hidden amount to show them until you leave Home</string>
     <string name="hide_income">Hide income</string>
-    <string name="hide_income_description">Tap on the hidden income to reveal it for 5s</string>
+    <string name="hide_income_description">Tap on the hidden income to show it until you leave Home</string>
+    <string name="hide_accounts_balance">Hide amounts on Accounts</string>
+    <string name="hide_accounts_balance_description">Hides the totals, balances and this month\'s income and expenses on the Accounts tab. Tap a hidden amount to show them until you leave the tab</string>
     <string name="other">Other</string>
     <string name="rate_us_on_google_play">Rate us on Google Play</string>
     <string name="share_ivy_wallet">Share Ivy Wallet</string>

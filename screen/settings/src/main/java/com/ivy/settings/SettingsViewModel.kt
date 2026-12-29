@@ -74,6 +74,7 @@ constructor(
     private val hideCurrentBalance = mutableStateOf(false)
     private val dailyReminder = mutableStateOf(false)
     private val hideIncome = mutableStateOf(false)
+    private val hideAccountsBalance = mutableStateOf(false)
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val startDateOfMonth = mutableIntStateOf(1)
     private val progressState = mutableStateOf(false)
@@ -99,6 +100,7 @@ constructor(
             startDateOfMonth = getStartDateOfMonth(),
             progressState = getProgressState(),
             hideIncome = getHideIncome(),
+            hideAccountsBalance = hideAccountsBalance.value,
             languageOptionVisible = isLanguageOptionVisible(),
             smsMonitoringEnabled = getSmsMonitoringEnabled(),
             smsAutoAddEnabled = getSmsAutoAddEnabled(),
@@ -116,6 +118,7 @@ constructor(
         initializeShowNotifications()
         initializeHideCurrentBalance()
         initializeHideIncome()
+        hideAccountsBalance.value = sharedPrefs.getBoolean(SharedPrefs.HIDE_ACCOUNTS_BALANCE, false)
         initializeDialyReminder()
         initializeTransfersAsIncomeExpense()
         initializeStartDateOfMonth()
@@ -284,6 +287,7 @@ constructor(
             is SettingsEvent.SetHideCurrentBalance ->
                 setHideCurrentBalance(event.hideCurrentBalance)
             is SettingsEvent.SetHideIncome -> setHideIncome(event.hideIncome)
+            is SettingsEvent.SetHideAccountsBalance -> setHideAccountsBalance(event.hide)
             is SettingsEvent.SetTransfersAsIncomeExpense ->
                 setTransfersAsIncomeExpense(event.treatTransfersAsIncomeExpense)
             is SettingsEvent.SetStartDateOfMonth -> setStartDateOfMonth(event.startDate)
@@ -424,6 +428,12 @@ constructor(
             val intent = Intent("com.ivy.wallet.DAILY_REMINDER_CHANGED").setPackage(context.packageName)
             context.sendBroadcast(intent)
         }
+    }
+
+    private fun setHideAccountsBalance(hide: Boolean) {
+        hideAccountsBalance.value = hide
+
+        viewModelScope.launch { sharedPrefs.putBoolean(SharedPrefs.HIDE_ACCOUNTS_BALANCE, hide) }
     }
 
     private fun setHideIncome(isHideIncome: Boolean) {

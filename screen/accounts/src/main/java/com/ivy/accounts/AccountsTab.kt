@@ -142,6 +142,10 @@ private fun BoxWithConstraintsScope.UI(
                 Column {
                     Spacer(Modifier.height(16.dp))
                     IncomeExpensesRow(
+                        modifier = Modifier.clickableNoIndication(rememberInteractionSource()) {
+                            if (state.hideBalance) onEvent(AccountsEvent.OnHiddenBalanceClick)
+                        },
+                        hidden = state.hideBalance,
                         currency = state.baseCurrency,
                         incomeLabel = stringResource(id = R.string.total_balance),
                         income = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.00,
@@ -158,6 +162,8 @@ private fun BoxWithConstraintsScope.UI(
                 GoldAccountCard(
                     accountData = it,
                     gold = state.goldCards[it.account.id.value],
+                    hideBalance = state.hideBalance,
+                    onHiddenBalanceClick = { onEvent(AccountsEvent.OnHiddenBalanceClick) },
                 ) {
                     nav.navigateTo(GoldScreen(accountId = it.account.id.value))
                 }
@@ -167,6 +173,8 @@ private fun BoxWithConstraintsScope.UI(
                 baseCurrency = state.baseCurrency,
                 accountData = it,
                 compactModeEnabled = state.compactAccountsModeEnabled,
+                hideBalance = state.hideBalance,
+                onHiddenBalanceClick = { onEvent(AccountsEvent.OnHiddenBalanceClick) },
                 onBalanceClick = {
                     nav.navigateTo(
                         TransactionsScreen(
@@ -219,6 +227,8 @@ private fun AccountCard(
     baseCurrency: String,
     accountData: AccountData,
     compactModeEnabled: Boolean,
+    hideBalance: Boolean,
+    onHiddenBalanceClick: () -> Unit,
     onBalanceClick: () -> Unit,
     onClick: () -> Unit
 ) {
@@ -241,13 +251,15 @@ private fun AccountCard(
             currency = currency,
             baseCurrency = baseCurrency,
             contrastColor = contrastColor,
-            onBalanceClick = onBalanceClick
+            hideBalance = hideBalance,
+            onBalanceClick = if (hideBalance) onHiddenBalanceClick else onBalanceClick
         )
 
         if (!compactModeEnabled) {
             Spacer(Modifier.height(12.dp))
 
             IncomeExpensesRow(
+                hidden = hideBalance,
                 currency = currency,
                 incomeLabel = stringResource(R.string.month_income),
                 income = accountData.monthlyIncome,
@@ -266,6 +278,7 @@ private fun AccountHeader(
     currency: String,
     baseCurrency: String,
     contrastColor: Color,
+    hideBalance: Boolean,
     onBalanceClick: () -> Unit
 ) {
     val account = accountData.account
@@ -321,6 +334,7 @@ private fun AccountHeader(
             textColor = contrastColor,
             currency = currency,
             balance = accountData.balance,
+            hiddenMode = hideBalance,
 
             balanceFontSize = 30.sp,
             currencyFontSize = 30.sp,
@@ -339,6 +353,7 @@ private fun AccountHeader(
                 textColor = account.color.value.toComposeColor().dynamicContrast(),
                 currency = baseCurrency,
                 balance = accountData.balanceBaseCurrency!!,
+                hiddenMode = hideBalance,
                 currencyUpfront = false
             )
         }
@@ -430,6 +445,7 @@ private fun PreviewAccountsTabCompactModeDisabled(theme: Theme = Theme.LIGHT) {
             compactAccountsModeEnabled = false,
             hideTotalBalance = false,
             goldCards = persistentMapOf(),
+            hideBalance = false,
         )
         UI(state = state)
     }
@@ -518,6 +534,7 @@ private fun PreviewAccountsTabCompactModeEnabled(theme: Theme = Theme.LIGHT) {
             compactAccountsModeEnabled = true,
             hideTotalBalance = false,
             goldCards = persistentMapOf(),
+            hideBalance = false,
         )
         UI(state = state)
     }
