@@ -144,7 +144,6 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
         id = modal?.id,
         visible = modal != null,
         dismiss = dismiss,
-        shiftIfKeyboardShown = false,
         SecondaryActions = purchase?.let {
             {
                 ModalDelete { deleteModalVisible = true }

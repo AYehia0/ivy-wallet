@@ -165,7 +165,6 @@ fun BoxWithConstraintsScope.GoldSellModal(
         id = modal?.id,
         visible = modal != null,
         dismiss = dismiss,
-        shiftIfKeyboardShown = false,
         PrimaryAction = {
             ModalPositiveButton(
                 modifier = Modifier.testTag("gold_sell_confirm"),

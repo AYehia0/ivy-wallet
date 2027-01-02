@@ -111,11 +111,11 @@ fun BoxWithConstraintsScope.AccountModal(
         id = modal?.id,
         visible = modal != null,
         dismiss = dismiss,
-        shiftIfKeyboardShown = false,
         PrimaryAction = {
             ModalAddSave(
                 item = modal?.account,
-                enabled = nameTextFieldValue.text.isNotNullOrBlank() && (!forceNonZeroBalance || amount > 0)
+                enabled = nameTextFieldValue.text.isNotNullOrBlank() &&
+                    (isGold || !forceNonZeroBalance || amount > 0)
             ) {
                 save(
                     account = account,
@@ -218,7 +218,8 @@ fun BoxWithConstraintsScope.AccountModal(
             amount = amount,
             amountPaddingTop = 40.dp,
             amountPaddingBottom = 40.dp,
-            showAmount = modal?.editingGold != true,
+            // A gold account's value comes only from its purchases, so it takes no balance
+            showAmount = modal?.editingGold != true && !isGold,
         ) {
             amountModalVisible = true
         }
@@ -314,7 +315,7 @@ private fun save(
                 currency = currency,
                 color = color,
                 icon = icon,
-                balance = amount,
+                balance = if (isGold) 0.0 else amount,
                 includeBalance = includeInBalance,
                 type = if (isGold) AccountType.Gold else AccountType.Regular,
             )
