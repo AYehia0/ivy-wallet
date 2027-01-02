@@ -4,7 +4,7 @@ import com.ivy.data.model.GoldPriceSnapshot
 import com.ivy.data.model.GoldPurchase
 import com.ivy.data.model.GoldSale
 import com.ivy.data.model.GoldSaleKind
-import com.ivy.data.model.Karat
+import com.ivy.data.model.Purity
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -34,7 +34,7 @@ data class GoldSummary(
     val profit: Double?,
     /** [profit] against everything you ever paid for gold. */
     val profitPercent: Double?,
-    val gramsByKarat: Map<Karat, Double>,
+    val gramsByPurity: Map<Purity, Double>,
     val soldGrams: Double,
     /** Money received for all sold gold. */
     val soldFor: Double,
@@ -56,7 +56,7 @@ data class GoldSummary(
             realizedProfit = 0.0,
             profit = null,
             profitPercent = null,
-            gramsByKarat = emptyMap(),
+            gramsByPurity = emptyMap(),
             soldGrams = 0.0,
             soldFor = 0.0,
             givenGrams = 0.0,
@@ -131,12 +131,12 @@ object GoldCalculator {
         return (purchase.grams.value - gone).takeIf { it > GoldGramsEpsilon } ?: 0.0
     }
 
-    fun marketValue(purchase: GoldPurchase, pricePerGram24k: Double): Double =
-        purchase.pureGrams * pricePerGram24k
+    fun marketValue(purchase: GoldPurchase, pricePerPureGram: Double): Double =
+        purchase.pureGrams * pricePerPureGram
 
-    /** What [grams] of this item are worth at [pricePerGram24k]. */
-    fun marketValue(purchase: GoldPurchase, grams: Double, pricePerGram24k: Double): Double =
-        grams * purchase.karat.purity * pricePerGram24k
+    /** What [grams] of this item are worth at [pricePerPureGram]. */
+    fun marketValue(purchase: GoldPurchase, grams: Double, pricePerPureGram: Double): Double =
+        grams * purchase.purity.fraction * pricePerPureGram
 
     /** Money received minus what the gold cost: the profit made by this sale or gift. */
     fun saleProfit(sale: GoldSale, purchase: GoldPurchase): Double =
@@ -145,7 +145,7 @@ object GoldCalculator {
     fun summary(
         purchases: List<GoldPurchase>,
         sales: List<GoldSale>,
-        pricePerGram24k: Double?,
+        pricePerPureGram: Double?,
     ): GoldSummary {
         if (purchases.isEmpty()) return GoldSummary.Empty
         val purchasesById = purchases.associateBy { it.id }
@@ -153,9 +153,9 @@ object GoldCalculator {
 
         val held = purchases.map { it to remainingGrams(it, validSales) }.filter { it.second > 0.0 }
         val invested = held.sumOf { (purchase, grams) -> cost(purchase, grams) }
-        val pureGrams = held.sumOf { (purchase, grams) -> grams * purchase.karat.purity }
+        val pureGrams = held.sumOf { (purchase, grams) -> grams * purchase.purity.fraction }
         // With nothing left, the price doesn't matter
-        val marketValue = if (held.isEmpty()) 0.0 else pricePerGram24k?.let { pureGrams * it }
+        val marketValue = if (held.isEmpty()) 0.0 else pricePerPureGram?.let { pureGrams * it }
         val unrealized = marketValue?.let { it - invested }
         val realized = validSales.sumOf { saleProfit(it, purchasesById.getValue(it.purchase)) }
         val profit = unrealized?.let { it + realized }
@@ -174,8 +174,8 @@ object GoldCalculator {
             realizedProfit = realized,
             profit = profit,
             profitPercent = profit?.takeIf { everPaid > 0.0 }?.let { it / everPaid * Percent },
-            gramsByKarat = held
-                .groupBy { it.first.karat }
+            gramsByPurity = held
+                .groupBy { it.first.purity }
                 .mapValues { (_, items) -> items.sumOf { it.second } }
                 .toSortedMap(compareByDescending { it.value }),
             soldGrams = sold.sumOf { it.grams.value },
@@ -191,7 +191,7 @@ object GoldCalculator {
      * Every purchase and every sale (everything sold together in one go) is its own step, in the
      * order they happened, even several on the same day. A step is valued at its own price per gram,
      * between steps the most recent known price applies: a saved daily price from [history]
-     * (at the end of its day) or today's [currentPricePerGram24k] (at [now]).
+     * (at the end of its day) or today's [currentPricePerPureGram] (at [now]).
      *
      * Each step gets two points at the same time: right before it, at its price, and right after it.
      * Buying or selling at the market price then doesn't move the profit line, only price changes
@@ -202,13 +202,13 @@ object GoldCalculator {
         purchases: List<GoldPurchase>,
         sales: List<GoldSale>,
         history: List<GoldPriceSnapshot>,
-        currentPricePerGram24k: Double?,
+        currentPricePerPureGram: Double?,
         today: LocalDate,
         zoneId: ZoneId,
         now: Instant = today.plusDays(1).atStartOfDay(zoneId).toInstant().minusMillis(1),
     ): List<GoldChartPoint> {
         if (purchases.isEmpty()) return emptyList()
-        val steps = timeline(purchases, sales, history, currentPricePerGram24k, today, zoneId, now)
+        val steps = timeline(purchases, sales, history, currentPricePerPureGram, today, zoneId, now)
 
         val state = ChartState()
         var price: Double? = null
@@ -221,11 +221,11 @@ object GoldCalculator {
             val date = step.time.atZone(zoneId).toLocalDate()
             when (step) {
                 is Step.Price -> {
-                    price = step.pricePerGram24k ?: price
+                    price = step.pricePerPureGram ?: price
                     points += state.point(step.time, date, value())
                 }
                 is Step.Buy -> {
-                    price = step.pricePerGram24k ?: price
+                    price = step.pricePerPureGram ?: price
                     if (points.isNotEmpty()) points += state.point(step.time, date, value())
                     state.buy(step.purchase)
                     points += state.point(
@@ -237,7 +237,7 @@ object GoldCalculator {
                     )
                 }
                 is Step.Sell -> {
-                    price = step.pricePerGram24k ?: price
+                    price = step.pricePerPureGram ?: price
                     points += state.point(step.time, date, value())
                     step.sales.forEach { state.remove(it.first, it.second) }
                     points += state.point(
@@ -266,7 +266,7 @@ object GoldCalculator {
         data class Buy(
             override val time: Instant,
             val purchase: GoldPurchase,
-            val pricePerGram24k: Double?,
+            val pricePerPureGram: Double?,
         ) : Step {
             override val order: Int = 0
         }
@@ -274,13 +274,13 @@ object GoldCalculator {
         data class Sell(
             override val time: Instant,
             val sales: List<Pair<GoldSale, GoldPurchase>>,
-            val pricePerGram24k: Double?,
+            val pricePerPureGram: Double?,
         ) : Step {
             override val order: Int = 1
         }
 
         /** A known price, or with `null` just the line carried on until then. */
-        data class Price(override val time: Instant, val pricePerGram24k: Double?) : Step {
+        data class Price(override val time: Instant, val pricePerPureGram: Double?) : Step {
             override val order: Int = 2
         }
     }
@@ -290,7 +290,7 @@ object GoldCalculator {
         purchases: List<GoldPurchase>,
         sales: List<GoldSale>,
         history: List<GoldPriceSnapshot>,
-        currentPricePerGram24k: Double?,
+        currentPricePerPureGram: Double?,
         today: LocalDate,
         zoneId: ZoneId,
         now: Instant,
@@ -302,7 +302,7 @@ object GoldCalculator {
             Step.Buy(
                 time = purchase.time,
                 purchase = purchase,
-                pricePerGram24k = (purchase.gramPrice / purchase.karat.purity).takeIf { it > 0.0 },
+                pricePerPureGram = (purchase.gramPrice / purchase.purity.fraction).takeIf { it > 0.0 },
             )
         }
         val sells = sales
@@ -311,28 +311,28 @@ object GoldCalculator {
             .values
             .map { group ->
                 val withPurchases = group.map { it to purchasesById.getValue(it.purchase) }
-                val pureGrams = withPurchases.sumOf { (sale, purchase) -> sale.grams.value * purchase.karat.purity }
+                val pureGrams = withPurchases.sumOf { (sale, purchase) -> sale.grams.value * purchase.purity.fraction }
                 Step.Sell(
                     // Gold can't leave before it was bought, even if the dates say so
                     time = maxOf(group.minOf { it.time }, withPurchases.maxOf { it.second.time }),
                     sales = withPurchases,
-                    pricePerGram24k = (group.sumOf { it.total } / pureGrams).takeIf { it > 0.0 },
+                    pricePerPureGram = (group.sumOf { it.total } / pureGrams).takeIf { it > 0.0 },
                 )
             }
         val lastEvent = (buys + sells).maxOf { it.time }
         val end = maxOf(now, lastEvent)
         val prices = history
             // Today's live price wins over the one saved for today
-            .filter { it.date != today || currentPricePerGram24k == null }
+            .filter { it.date != today || currentPricePerPureGram == null }
             .map { snapshot ->
                 Step.Price(
                     time = snapshot.date.plusDays(1).atStartOfDay(zoneId).toInstant().minusMillis(1),
-                    pricePerGram24k = snapshot.pricePerGram24k.value,
+                    pricePerPureGram = snapshot.pricePerPureGram.value,
                 )
             } + listOfNotNull(
             // Today's price, or without one the line carried on until now
-            Step.Price(time = end, pricePerGram24k = currentPricePerGram24k)
-                .takeIf { currentPricePerGram24k != null || now > lastEvent }
+            Step.Price(time = end, pricePerPureGram = currentPricePerPureGram)
+                .takeIf { currentPricePerPureGram != null || now > lastEvent }
         )
 
         return (buys + sells + prices.filter { it.time > firstPurchase && it.time <= end })
@@ -354,7 +354,7 @@ object GoldCalculator {
         fun remove(sale: GoldSale, purchase: GoldPurchase) {
             val cost = cost(purchase, sale.grams.value)
             invested = (invested - cost).coerceAtLeast(0.0)
-            pureGrams = (pureGrams - sale.grams.value * purchase.karat.purity).coerceAtLeast(0.0)
+            pureGrams = (pureGrams - sale.grams.value * purchase.purity.fraction).coerceAtLeast(0.0)
             if (pureGrams < GoldGramsEpsilon) {
                 pureGrams = 0.0
                 invested = 0.0

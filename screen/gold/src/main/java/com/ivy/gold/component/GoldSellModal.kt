@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.GoldItemKind
 import com.ivy.data.model.GoldPurchaseId
-import com.ivy.data.model.Karat
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.domain.usecase.gold.GoldPiece
@@ -53,6 +52,7 @@ import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.formatNicely
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
+import com.ivy.ui.lowerNameRes
 import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalPositiveButton
@@ -72,7 +72,7 @@ class GoldSellModalData(
     val holdings: ImmutableList<GoldPurchaseUi>,
     val currency: String,
     /** Today's 24K price per gram, suggested as the price. */
-    val currentPricePerGram24k: Double?,
+    val currentPricePerPureGram: Double?,
     val today: LocalDate,
 ) {
     val id: UUID = UUID.randomUUID()
@@ -91,6 +91,8 @@ fun BoxWithConstraintsScope.GoldSellModal(
     onSell: (GoldSellForm) -> Unit,
     dismiss: () -> Unit,
 ) {
+    val metal = LocalMetal.current
+    val metalName = stringResource(metal.lowerNameRes())
     var date by remember(modal) { mutableStateOf(modal?.today ?: LocalDate.now()) }
     val allHoldings = modal?.holdings ?: persistentListOf()
     // Only gold you already had on the day of the sale
@@ -106,7 +108,7 @@ fun BoxWithConstraintsScope.GoldSellModal(
     // Whole pieces chosen for the sale, picked for the weight or tapped by hand
     var selected by remember(modal) { mutableStateOf(emptySet<GoldPurchaseId>()) }
     var noMatch by remember(modal) { mutableStateOf<WholePiecesPlan.NoMatch?>(null) }
-    var price24k by remember(modal) { mutableDoubleStateOf(modal?.currentPricePerGram24k ?: 0.0) }
+    var pricePure by remember(modal) { mutableDoubleStateOf(modal?.currentPricePerPureGram ?: 0.0) }
     var note by remember(modal) { mutableStateOf(selectEndTextFieldValue(null)) }
     var deposit by remember(modal) { mutableStateOf<AccountId?>(null) }
 
@@ -150,16 +152,16 @@ fun BoxWithConstraintsScope.GoldSellModal(
     }
     val holdingsById = holdings.associateBy { it.purchase }
     val received = parts.sumOf { part ->
-        val karat = holdingsById[part.purchase]?.karat ?: Karat.MAX
-        part.grams * price24k * karat / Karat.MAX
+        val purity = holdingsById[part.purchase]?.purity ?: metal.purityScale
+        part.grams * pricePure * purity / metal.purityScale
     }
     val cost = parts.sumOf { part -> part.grams * (holdingsById[part.purchase]?.costPerGram ?: 0.0) }
-    val canSell = parts.isNotEmpty() && (deposit == null || price24k > 0.0)
+    val canSell = parts.isNotEmpty() && (deposit == null || pricePure > 0.0)
 
-    // Shops quote the karat you're selling: with one karat, the price is asked in it
-    val partKarats = parts.mapNotNull { holdingsById[it.purchase]?.karat }.toSet()
-    val priceKarat = partKarats.singleOrNull() ?: Karat.MAX
-    val priceInKarat = price24k * priceKarat / Karat.MAX
+    // Shops quote the purity you're selling: with one purity, the price is asked in it
+    val partPurities = parts.mapNotNull { holdingsById[it.purchase]?.purity }.toSet()
+    val pricePurity = partPurities.singleOrNull() ?: metal.referencePurity
+    val priceInPurity = pricePure * pricePurity / metal.purityScale
 
     IvyModal(
         id = modal?.id,
@@ -175,7 +177,7 @@ fun BoxWithConstraintsScope.GoldSellModal(
                 onSell(
                     GoldSellForm(
                         parts = parts,
-                        pricePerGram24k = price24k,
+                        pricePerPureGram = pricePure,
                         date = date,
                         note = note.text.trim(),
                         depositAccount = deposit,
@@ -186,7 +188,7 @@ fun BoxWithConstraintsScope.GoldSellModal(
         }
     ) {
         Spacer(Modifier.height(32.dp))
-        ModalTitle(text = stringResource(R.string.gold_sell_title))
+        ModalTitle(text = stringResource(R.string.gold_sell_title, metalName))
         Spacer(Modifier.height(4.dp))
         Text(
             modifier = Modifier.padding(horizontal = 32.dp),
@@ -214,9 +216,11 @@ fun BoxWithConstraintsScope.GoldSellModal(
         Spacer(Modifier.height(8.dp))
         Text(
             modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(
-                if (mode == SellMode.WholePieces) R.string.gold_sell_whole_hint else R.string.gold_sell_custom_hint
-            ),
+            text = if (mode == SellMode.WholePieces) {
+                stringResource(R.string.gold_sell_whole_hint)
+            } else {
+                stringResource(R.string.gold_sell_custom_hint, metalName)
+            },
             style = UI.typo.c.style(color = UI.colors.gray)
         )
 
@@ -266,16 +270,20 @@ fun BoxWithConstraintsScope.GoldSellModal(
 
         Spacer(Modifier.height(16.dp))
         NumberRow(
-            label = stringResource(R.string.gold_sell_price_karat, priceKarat),
-            value = "${priceInKarat.format(currency)} $currency",
+            label = stringResource(R.string.gold_sell_price_karat, metal.purityLabel(pricePurity)),
+            value = "${priceInPurity.format(currency)} $currency",
             testTag = "gold_sell_price",
         ) { editingField = SellField.Price }
         val priceHint = when {
-            partKarats.size > 1 -> stringResource(R.string.gold_sell_price_mixed)
-            priceKarat != Karat.MAX -> stringResource(
+            partPurities.size > 1 -> stringResource(
+                R.string.gold_sell_price_mixed,
+                metal.purityLabel(metal.referencePurity),
+            )
+            pricePurity != metal.referencePurity -> stringResource(
                 R.string.gold_sell_price_as_24k,
-                price24k.format(currency),
+                (pricePure * metal.referencePurity / metal.purityScale).format(currency),
                 currency,
+                metal.purityLabel(metal.referencePurity),
             )
             else -> null
         }
@@ -343,7 +351,7 @@ fun BoxWithConstraintsScope.GoldSellModal(
         currency = if (field == SellField.Price) currency else "",
         initialAmount = when (field) {
             SellField.Grams -> grams.takeIf { it > 0.0 }
-            SellField.Price -> priceInKarat
+            SellField.Price -> priceInPurity
             null -> null
         },
         decimalCountMax = if (field == SellField.Grams) GramDecimals else 2,
@@ -351,7 +359,7 @@ fun BoxWithConstraintsScope.GoldSellModal(
     ) { amount ->
         when (field) {
             SellField.Grams -> setWeight(amount.coerceIn(0.0, available))
-            SellField.Price -> price24k = amount.coerceAtLeast(0.0) * Karat.MAX / priceKarat
+            SellField.Price -> pricePure = amount.coerceAtLeast(0.0) * metal.purityScale / pricePurity
             null -> Unit
         }
     }
@@ -399,7 +407,7 @@ private fun PieceRow(
             )
         }
         Text(
-            text = "${grams.formatGrams()}g · ${piece.karat}K",
+            text = "${grams.formatGrams()}g · ${LocalMetal.current.purityLabel(piece.purity)}",
             style = UI.typo.nB2.style(fontWeight = FontWeight.ExtraBold)
         )
     }
@@ -496,7 +504,7 @@ private fun Preview() {
                         label = null,
                         grams = grams,
                         remainingGrams = grams,
-                        karat = 24,
+                        purity = 24,
                         gramPrice = 5_520.0,
                         workmanshipPerGram = 0.0,
                         totalPaid = grams * 5_520.0,
@@ -509,7 +517,7 @@ private fun Preview() {
                     )
                 }.toImmutableList(),
                 currency = "EGP",
-                currentPricePerGram24k = 6_320.23,
+                currentPricePerPureGram = 6_320.23,
                 today = LocalDate.of(2026, 12, 24),
             ),
             depositAccounts = persistentListOf(

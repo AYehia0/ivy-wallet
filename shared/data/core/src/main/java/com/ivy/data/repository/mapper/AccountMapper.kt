@@ -49,14 +49,17 @@ class AccountMapper @Inject constructor(
 }
 
 private const val AccountTypeGold = "GOLD"
+private const val AccountTypeSilver = "SILVER"
 
 /** Regular accounts are stored as `null`, so existing rows and old backups stay valid. */
 fun AccountType.toEntityType(): String? = when (this) {
     AccountType.Regular -> null
     AccountType.Gold -> AccountTypeGold
+    AccountType.Silver -> AccountTypeSilver
 }
 
 fun accountTypeFromEntity(type: String?): AccountType = when (type) {
     AccountTypeGold -> AccountType.Gold
+    AccountTypeSilver -> AccountType.Silver
     else -> AccountType.Regular
 }

@@ -8,7 +8,8 @@ import com.ivy.data.model.GoldPurchaseId
 import com.ivy.data.model.GoldSale
 import com.ivy.data.model.GoldSaleId
 import com.ivy.data.model.GoldSaleKind
-import com.ivy.data.model.Karat
+import com.ivy.data.model.Metal
+import com.ivy.data.model.Purity
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.PositiveDouble
@@ -16,6 +17,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import java.time.Instant
@@ -40,7 +42,7 @@ class GoldCalculatorTest {
         kind = GoldItemKind.Jewelry,
         label = null,
         grams = PositiveDouble.unsafe(grams),
-        karat = Karat.unsafe(karat),
+        purity = Purity.gold(karat),
         gramPrice = gramPrice,
         workmanshipPerGram = workmanship,
         totalPaid = PositiveDouble.unsafe(GoldCalculator.totalPaid(grams, gramPrice, workmanship)),
@@ -77,7 +79,7 @@ class GoldCalculatorTest {
         val sold = sale(bar, grams = 5.0, pricePerGram = 130.0)
 
         // when: today's price is 120
-        val summary = GoldCalculator.summary(listOf(bar), listOf(sold), pricePerGram24k = 120.0)
+        val summary = GoldCalculator.summary(listOf(bar), listOf(sold), pricePerPureGram = 120.0)
 
         // then
         summary.totalGrams shouldBe (15.0 plusOrMinus 1e-9)
@@ -96,11 +98,11 @@ class GoldCalculatorTest {
         val bar = purchase(grams = 10.0, karat = 21, gramPrice = 80.0)
         val gift = sale(bar, grams = 10.0, pricePerGram = 90.0, kind = GoldSaleKind.GaveAway)
 
-        val summary = GoldCalculator.summary(listOf(bar), listOf(gift), pricePerGram24k = 200.0)
+        val summary = GoldCalculator.summary(listOf(bar), listOf(gift), pricePerPureGram = 200.0)
 
         summary.totalGrams shouldBe 0.0
         summary.invested shouldBe 0.0
-        summary.gramsByKarat shouldBe emptyMap()
+        summary.gramsByPurity shouldBe emptyMap()
         summary.unrealizedProfit!! shouldBe 0.0
         summary.realizedProfit shouldBe (100.0 plusOrMinus 1e-9) // 10 * (90 - 80)
         summary.givenGrams shouldBe 10.0
@@ -121,7 +123,7 @@ class GoldCalculatorTest {
             purchases = listOf(bar),
             sales = listOf(sale(bar, grams = 5.0, pricePerGram = 120.0, date = jun)),
             history = emptyList(),
-            currentPricePerGram24k = 110.0,
+            currentPricePerPureGram = 110.0,
             today = today,
             zoneId = zone,
         )
@@ -142,6 +144,28 @@ class GoldCalculatorTest {
     fun `total paid includes workmanship for every gram`() {
         // (gramPrice + workmanship) * grams
         GoldCalculator.totalPaid(grams = 20.0, gramPrice = 6_800.0, workmanshipPerGram = 265.0) shouldBe 141_300.0
+    }
+
+    @Test
+    fun `silver is valued by its fineness against the price of pure silver`() {
+        // 100 g of sterling (925) silver bought at 70/g; pure silver is 80/g today
+        val sterling = purchase(grams = 100.0, karat = 24, gramPrice = 70.0).copy(purity = Purity.unsafe(Metal.Silver, 925))
+
+        val summary = GoldCalculator.summary(listOf(sterling), emptyList(), pricePerPureGram = 80.0)
+
+        summary.pureGrams shouldBe (92.5 plusOrMinus 1e-9)
+        summary.marketValue!! shouldBe (7_400.0 plusOrMinus 1e-9) // 92.5 g of pure silver * 80
+        summary.profit!! shouldBe (400.0 plusOrMinus 1e-9) // 7400 - 7000
+        summary.gramsByPurity shouldBe mapOf(Purity.unsafe(Metal.Silver, 925) to 100.0)
+    }
+
+    @Test
+    fun `purity must fit the metal's scale`() {
+        Purity.from(Metal.Gold, 24).shouldNotBeNull().fraction shouldBe 1.0
+        Purity.from(Metal.Gold, 25).shouldBeNull()
+        Purity.from(Metal.Silver, 999).shouldNotBeNull().fraction shouldBe 0.999
+        Purity.from(Metal.Silver, 1001).shouldBeNull()
+        Purity.from(Metal.Silver, 0).shouldBeNull()
     }
 
     @Test
@@ -166,7 +190,7 @@ class GoldCalculatorTest {
 
     @Test
     fun `summary of no purchases is empty`() {
-        GoldCalculator.summary(emptyList(), emptyList(), pricePerGram24k = 100.0) shouldBe GoldSummary.Empty
+        GoldCalculator.summary(emptyList(), emptyList(), pricePerPureGram = 100.0) shouldBe GoldSummary.Empty
     }
 
     @Test
@@ -178,7 +202,7 @@ class GoldCalculatorTest {
         )
 
         // when the 24K price rises to 120/g
-        val summary = GoldCalculator.summary(purchases, emptyList(), pricePerGram24k = 120.0)
+        val summary = GoldCalculator.summary(purchases, emptyList(), pricePerPureGram = 120.0)
 
         // then
         summary.totalGrams shouldBe 18.0
@@ -187,7 +211,7 @@ class GoldCalculatorTest {
         summary.marketValue!! shouldBe (2_040.0 plusOrMinus 1e-9) // 17 * 120
         summary.profit!! shouldBe (240.0 plusOrMinus 1e-9)
         summary.profitPercent!! shouldBe (13.333 plusOrMinus 1e-3)
-        summary.gramsByKarat shouldBe mapOf(Karat.K24 to 10.0, Karat.K21 to 8.0)
+        summary.gramsByPurity shouldBe mapOf(Purity.gold(24) to 10.0, Purity.gold(21) to 8.0)
     }
 
     @Test
@@ -195,7 +219,7 @@ class GoldCalculatorTest {
         val summary = GoldCalculator.summary(
             listOf(purchase(grams = 10.0, karat = 24, gramPrice = 100.0)),
             sales = emptyList(),
-            pricePerGram24k = 90.0,
+            pricePerPureGram = 90.0,
         )
 
         summary.profit!! shouldBe (-100.0 plusOrMinus 1e-9)
@@ -207,7 +231,7 @@ class GoldCalculatorTest {
         val summary = GoldCalculator.summary(
             listOf(purchase(grams = 10.0, karat = 24, gramPrice = 100.0)),
             sales = emptyList(),
-            pricePerGram24k = null,
+            pricePerPureGram = null,
         )
 
         summary.invested shouldBe 1_000.0
@@ -221,7 +245,7 @@ class GoldCalculatorTest {
             purchases = emptyList(),
             sales = emptyList(),
             history = emptyList(),
-            currentPricePerGram24k = 100.0,
+            currentPricePerPureGram = 100.0,
             today = LocalDate.of(2026, 6, 1),
             zoneId = zone,
         ).shouldBeEmpty()
@@ -239,7 +263,7 @@ class GoldCalculatorTest {
             purchase(grams = 8.0, karat = 21, gramPrice = 105.0, date = mar), // 24K = 120/g
         )
         val history = listOf(
-            GoldPriceSnapshot(egp, feb, PositiveDouble.unsafe(110.0)),
+            GoldPriceSnapshot(Metal.Gold, egp, feb, PositiveDouble.unsafe(110.0)),
         )
 
         // when
@@ -247,7 +271,7 @@ class GoldCalculatorTest {
             purchases = purchases,
             sales = emptyList(),
             history = history,
-            currentPricePerGram24k = 130.0,
+            currentPricePerPureGram = 130.0,
             today = today,
             zoneId = zone,
         )
@@ -277,8 +301,8 @@ class GoldCalculatorTest {
         val points = GoldCalculator.chart(
             purchases = listOf(purchase(grams = 1.0, karat = 24, gramPrice = 100.0, date = LocalDate.of(2026, 5, 1))),
             sales = emptyList(),
-            history = listOf(GoldPriceSnapshot(egp, LocalDate.of(2026, 1, 1), PositiveDouble.unsafe(50.0))),
-            currentPricePerGram24k = null,
+            history = listOf(GoldPriceSnapshot(Metal.Gold, egp, LocalDate.of(2026, 1, 1), PositiveDouble.unsafe(50.0))),
+            currentPricePerPureGram = null,
             today = LocalDate.of(2026, 5, 2),
             zoneId = zone,
         )
@@ -296,7 +320,7 @@ class GoldCalculatorTest {
             purchase(grams = 1.0, karat = 24, gramPrice = 100.0, date = start.plusDays(333)),
         )
         val history = (0L..700L).map {
-            GoldPriceSnapshot(egp, start.plusDays(it), PositiveDouble.unsafe(100.0 + it))
+            GoldPriceSnapshot(Metal.Gold, egp, start.plusDays(it), PositiveDouble.unsafe(100.0 + it))
         }
 
         val points = GoldCalculator.chart(purchases, emptyList(), history, 900.0, today, zone)
@@ -334,7 +358,7 @@ class GoldCalculatorTest {
         purchases = purchases,
         sales = sales,
         history = history,
-        currentPricePerGram24k = currentPrice,
+        currentPricePerPureGram = currentPrice,
         today = day,
         zoneId = zone,
         now = now,
@@ -399,7 +423,7 @@ class GoldCalculatorTest {
         val sales = listOf(sold(bar, 10.0, pricePerGram = 130.0, time = at(10)))
 
         val points = chartOf(listOf(bar), sales, currentPrice = 50.0)
-        val summary = GoldCalculator.summary(listOf(bar), sales, pricePerGram24k = null)
+        val summary = GoldCalculator.summary(listOf(bar), sales, pricePerPureGram = null)
 
         // A price drop after selling doesn't matter any more
         points.last().time shouldBe at(23)
@@ -421,7 +445,7 @@ class GoldCalculatorTest {
         val sales = listOf(sold(first, 10.0, pricePerGram = 130.0, time = at(10)))
 
         val points = chartOf(listOf(first, again), sales, currentPrice = 80.0)
-        val summary = GoldCalculator.summary(listOf(first, again), sales, pricePerGram24k = 80.0)
+        val summary = GoldCalculator.summary(listOf(first, again), sales, pricePerPureGram = 80.0)
 
         points.single { it.isPurchase && it.time == at(12) }.isAllGone shouldBe false
         points.last().profit shouldBe (300.0 plusOrMinus 1e-9)
@@ -456,7 +480,7 @@ class GoldCalculatorTest {
     @Test
     fun `a saved price counts from the end of its day, the live price from now`() {
         val bar = bought(10.0, gramPrice = 100.0, time = day.minusDays(2).atTime(9, 0).toInstant(zone))
-        val history = listOf(GoldPriceSnapshot(egp, day.minusDays(1), PositiveDouble.unsafe(120.0)))
+        val history = listOf(GoldPriceSnapshot(Metal.Gold, egp, day.minusDays(1), PositiveDouble.unsafe(120.0)))
 
         val points = chartOf(listOf(bar), emptyList(), currentPrice = 90.0, history = history)
 

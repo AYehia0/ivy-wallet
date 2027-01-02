@@ -173,7 +173,7 @@ class PlannedPaymentsLogic @Inject constructor(
     ): SettlePlannedModalData = ioThread {
         val baseCurrency = settingsDao.findFirst().currency
         // Its own account first: the usual choice
-        val choices = accounts.filter { !it.isGold }.sortedByDescending { it.id == transaction.accountId }
+        val choices = accounts.filter { !it.isMetal }.sortedByDescending { it.id == transaction.accountId }
         val currency = choices.firstOrNull { it.id == transaction.accountId }?.currency
             ?: accountDao.findById(transaction.accountId)?.currency
             ?: baseCurrency

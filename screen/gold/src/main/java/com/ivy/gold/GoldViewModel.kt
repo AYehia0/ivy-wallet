@@ -16,7 +16,7 @@ import com.ivy.data.model.GoldPurchaseId
 import com.ivy.data.model.GoldSale
 import com.ivy.data.model.GoldSaleId
 import com.ivy.data.model.GoldSaleKind
-import com.ivy.data.model.Karat
+import com.ivy.data.model.metal
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.PositiveDouble
 import com.ivy.data.repository.AccountRepository
@@ -87,8 +87,8 @@ class GoldViewModel @Inject constructor(
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
             val goldAccount = accountRepository.findById(accountId)
-            if (goldAccount == null || goldAccount.type != AccountType.Gold) {
-                // The account was deleted or isn't a gold account anymore
+            if (goldAccount?.type?.metal == null) {
+                // The account was deleted or isn't a metal account anymore
                 nav.back()
                 return@launch
             }
@@ -116,23 +116,24 @@ class GoldViewModel @Inject constructor(
 
     private suspend fun recompute() {
         val goldAccount = account ?: return
+        val metal = goldAccount.type.metal ?: return
         val asset = goldAccount.asset
-        val price = goldPriceUseCase.currentPrice(asset)
-        val pricePerGram24k = price?.pricePerGram24k?.value
+        val price = goldPriceUseCase.currentPrice(metal, asset)
+        val pricePerPureGram = price?.pricePerPureGram?.value
 
         val viewCurrency = priceCurrency ?: asset
         val viewPrice = if (viewCurrency == asset) {
             price
         } else {
-            goldPriceUseCase.currentPrice(viewCurrency, recordSnapshot = false)
+            goldPriceUseCase.currentPrice(metal, viewCurrency, recordSnapshot = false)
         }
 
-        val summary = GoldCalculator.summary(purchases, sales, pricePerGram24k)
+        val summary = GoldCalculator.summary(purchases, sales, pricePerPureGram)
         val chart = GoldCalculator.chart(
             purchases = purchases,
             sales = sales,
-            history = goldRepository.findPriceHistory(asset),
-            currentPricePerGram24k = pricePerGram24k,
+            history = goldRepository.findPriceHistory(metal, asset),
+            currentPricePerPureGram = pricePerPureGram,
             today = timeProvider.localDateNow(),
             zoneId = timeProvider.getZoneId(),
             now = timeProvider.utcNow(),
@@ -148,6 +149,7 @@ class GoldViewModel @Inject constructor(
                 color = goldAccount.color.value,
                 icon = goldAccount.icon?.id,
                 currency = asset.code,
+                metal = metal,
                 includeInBalance = goldAccount.includeInBalance,
                 orderNum = goldAccount.orderNum,
             ),
@@ -161,7 +163,7 @@ class GoldViewModel @Inject constructor(
                 profitPercent = summary.profitPercent,
                 unrealizedProfit = summary.unrealizedProfit,
                 realizedProfit = summary.realizedProfit,
-                gramsByKarat = summary.gramsByKarat
+                gramsByPurity = summary.gramsByPurity
                     .mapKeys { it.key.value }
                     .toImmutableMap(),
                 soldGrams = summary.soldGrams,
@@ -171,12 +173,13 @@ class GoldViewModel @Inject constructor(
             ),
             prices = viewPrice?.let {
                 GoldPricesUi(
+                    metal = metal,
                     currency = it.asset.code,
                     source = it.source,
-                    pricePerGram24k = it.pricePerGram24k.value,
+                    pricePerPureGram = it.pricePerPureGram.value,
                 )
             },
-            accountPricePerGram24k = pricePerGram24k,
+            accountPricePerPureGram = pricePerPureGram,
             priceCurrency = viewCurrency.code,
             chart = chart.toImmutableList(),
             purchases = purchases
@@ -190,14 +193,14 @@ class GoldViewModel @Inject constructor(
                         label = purchase.label?.value,
                         grams = purchase.grams.value,
                         remainingGrams = remaining,
-                        karat = purchase.karat.value,
+                        purity = purchase.purity.value,
                         gramPrice = purchase.gramPrice,
                         workmanshipPerGram = purchase.workmanshipPerGram,
                         totalPaid = purchase.totalPaid.value,
                         currency = purchase.asset.code,
                         date = purchase.time.atZone(zone).toLocalDate(),
                         boughtAt = purchase.time,
-                        currentValue = pricePerGram24k?.let {
+                        currentValue = pricePerPureGram?.let {
                             GoldCalculator.marketValue(purchase, remaining, it)
                         },
                         paidFromAccount = purchase.paidFromAccount,
@@ -275,7 +278,7 @@ class GoldViewModel @Inject constructor(
                 kind = form.kind,
                 label = form.label,
                 grams = form.grams,
-                karat = form.karat,
+                purity = form.purity,
                 gramPrice = form.gramPrice,
                 workmanshipPerGram = form.workmanshipPerGram,
                 time = purchaseTime(form.date, existing),
@@ -303,7 +306,7 @@ class GoldViewModel @Inject constructor(
             GoldSaleUseCase.Input(
                 goldAccount = goldAccount.id,
                 parts = form.parts,
-                pricePerGram24k = form.pricePerGram24k,
+                pricePerPureGram = form.pricePerPureGram,
                 time = time,
                 note = form.note,
                 depositAccount = form.depositAccount,
@@ -319,8 +322,8 @@ class GoldViewModel @Inject constructor(
     private suspend fun editAccount(legacyAccount: LegacyAccount) {
         val updated = legacyAccount.toDomainAccount(currencyRepository).getOrNull() ?: return
         accountRepository.save(updated)
-        if (updated.type != AccountType.Gold) {
-            // Not a gold account anymore, its gold screen makes no sense
+        if (updated.type.metal == null) {
+            // Not a metal account anymore, its screen makes no sense
             nav.back()
             return
         }
@@ -358,16 +361,18 @@ class GoldViewModel @Inject constructor(
 
     private suspend fun setManualPrice(event: GoldEvent.SetManualPrice) {
         val currency = priceCurrency ?: return
-        val pricePerGram24k = event.pricePerGram * Karat.MAX / event.karat
-        PositiveDouble.from(pricePerGram24k)
-            .onRight { goldPriceUseCase.setManualPrice(currency, it) }
+        val metal = account?.type?.metal ?: return
+        val pricePerPureGram = event.pricePerGram * metal.purityScale / event.purity
+        PositiveDouble.from(pricePerPureGram)
+            .onRight { goldPriceUseCase.setManualPrice(metal, currency, it) }
             .onLeft { toaster.show(it) }
         recompute()
     }
 
     private suspend fun useSpotPrice() {
         val currency = priceCurrency ?: return
-        goldPriceUseCase.clearManualPrice(currency)
+        val metal = account?.type?.metal ?: return
+        goldPriceUseCase.clearManualPrice(metal, currency)
         recompute()
     }
 

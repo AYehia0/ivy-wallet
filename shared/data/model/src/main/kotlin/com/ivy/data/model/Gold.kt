@@ -12,23 +12,77 @@ import java.util.UUID
 @JvmInline
 value class GoldPurchaseId(override val value: UUID) : UniqueId
 
+/** Gold purity is in karats: 24K is pure. */
+private const val GoldKaratScale = 24
+
+/** Silver purity is in parts per thousand: 1000 is pure. */
+private const val SilverFinenessScale = 1000
+private val GoldKarats = listOf(24, 22, 21, 18, 14)
+private val SilverFinenesses = listOf(999, 958, 925, 900, 800)
+
+// Zakat nisab: 85 g of pure gold, or 595 g of pure silver
+private const val GoldNisabGrams = 85.0
+private const val SilverNisabGrams = 595.0
+
 /**
- * Gold purity in karats, from 1 to 24 (24K is pure gold).
+ * A precious metal that can be held in a metal account.
+ *
+ * Purity is counted in [purityScale] parts: karats for gold (24K is pure) and
+ * fineness for silver (parts per thousand, 999 is fine silver).
  */
-@JvmInline
-value class Karat private constructor(val value: Int) {
-    /** The fraction of pure gold, e.g. 21K = 0.875 */
-    val purity: Double get() = value / MAX.toDouble()
+enum class Metal(
+    /** The ISO 4217 code of the metal's troy ounce, used for its spot price. */
+    val code: String,
+    val purityScale: Int,
+    /** The purities offered first when adding an item, the purest first. */
+    val commonPurities: List<Int>,
+    /** The weight of pure metal at which zakat becomes due. */
+    val nisabGrams: Double,
+) {
+    Gold(
+        code = "XAU",
+        purityScale = GoldKaratScale,
+        commonPurities = GoldKarats,
+        nisabGrams = GoldNisabGrams,
+    ),
+    Silver(
+        code = "XAG",
+        purityScale = SilverFinenessScale,
+        commonPurities = SilverFinenesses,
+        nisabGrams = SilverNisabGrams,
+    ),
+    ;
+
+    val assetCode: AssetCode get() = AssetCode.unsafe(code)
+
+    /** The purity prices are quoted in: 24K for gold, 999 for silver. */
+    val referencePurity: Int get() = commonPurities.first()
+
+    /** How a purity is written, e.g. "21K" for gold and "925" for silver. */
+    fun purityLabel(value: Int): String = if (this == Gold) "${value}K" else "$value"
 
     companion object {
-        const val MAX = 24
-        val K24 = Karat(24)
-        val K22 = Karat(22)
-        val K21 = Karat(21)
-        val K18 = Karat(18)
+        fun fromCode(code: String?): Metal = entries.firstOrNull { it.code == code } ?: Gold
+    }
+}
 
-        fun from(value: Int): Karat? = value.takeIf { it in 1..MAX }?.let(::Karat)
-        fun unsafe(value: Int): Karat = requireNotNull(from(value)) { "Invalid karat: $value" }
+/**
+ * The purity of a metal item: [value] parts out of [Metal.purityScale].
+ */
+data class Purity private constructor(val metal: Metal, val value: Int) {
+    /** The fraction of pure metal, e.g. 21K = 0.875 and 925 silver = 0.925 */
+    val fraction: Double get() = value / metal.purityScale.toDouble()
+
+    val label: String get() = metal.purityLabel(value)
+
+    companion object {
+        fun from(metal: Metal, value: Int): Purity? =
+            value.takeIf { it in 1..metal.purityScale }?.let { Purity(metal, it) }
+
+        fun unsafe(metal: Metal, value: Int): Purity =
+            requireNotNull(from(metal, value)) { "Invalid ${metal.name} purity: $value" }
+
+        fun gold(karat: Int): Purity = unsafe(Metal.Gold, karat)
     }
 }
 
@@ -40,9 +94,9 @@ enum class GoldItemKind {
 }
 
 /**
- * One physical gold purchase.
+ * One physical metal purchase (gold or silver, see [purity]).
  *
- * [gramPrice] is the gold price per gram at purchase time (without workmanship) and
+ * [gramPrice] is the metal price per gram of the item at purchase time (without workmanship) and
  * [workmanshipPerGram] is the extra craft fee per gram, so
  * `totalPaid = (gramPrice + workmanshipPerGram) * grams`.
  */
@@ -52,7 +106,7 @@ data class GoldPurchase(
     val kind: GoldItemKind,
     val label: NotBlankTrimmedString?,
     val grams: PositiveDouble,
-    val karat: Karat,
+    val purity: Purity,
     val gramPrice: Double,
     val workmanshipPerGram: Double,
     val totalPaid: PositiveDouble,
@@ -62,8 +116,10 @@ data class GoldPurchase(
     val transaction: TransactionId?,
     val paidFromAccount: AccountId?,
 ) : Identifiable<GoldPurchaseId> {
-    /** Grams of pure (24K) gold in this item. */
-    val pureGrams: Double get() = grams.value * karat.purity
+    val metal: Metal get() = purity.metal
+
+    /** Grams of pure metal in this item. */
+    val pureGrams: Double get() = grams.value * purity.fraction
 }
 
 @JvmInline
@@ -78,7 +134,7 @@ enum class GoldSaleKind {
  * Gold that left your holdings, sold for money or given away. It comes out of one
  * [purchase] (the physical item), all of it or part of it.
  *
- * [pricePerGram] is per gram of the item's karat: what you got for it when [GoldSaleKind.Sold],
+ * [pricePerGram] is per gram of the item's purity: what you got for it when [GoldSaleKind.Sold],
  * or what it was worth that day when [GoldSaleKind.GaveAway].
  */
 data class GoldSale(
@@ -101,24 +157,27 @@ data class GoldSale(
 }
 
 /**
- * The price of one gram of 24K gold in [asset] on [date].
+ * The price of one gram of pure [metal] in [asset] on [date].
  */
 data class GoldPriceSnapshot(
+    val metal: Metal,
     val asset: AssetCode,
     val date: LocalDate,
-    val pricePerGram24k: PositiveDouble,
+    val pricePerPureGram: PositiveDouble,
 )
 
 enum class GoldPriceSource {
-    /** International spot price, derived from the XAU exchange rate. */
+    /** International spot price, derived from the metal's (XAU, XAG) exchange rate. */
     Spot,
 
     /** A price the user typed in (e.g. the local shop price). */
     Manual,
 }
 
+/** The price of one gram of pure [metal] in [asset]. */
 data class GoldPrice(
+    val metal: Metal,
     val asset: AssetCode,
-    val pricePerGram24k: PositiveDouble,
+    val pricePerPureGram: PositiveDouble,
     val source: GoldPriceSource,
 )

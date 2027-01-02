@@ -1,6 +1,7 @@
 package com.ivy.data.db.entity
 
 import androidx.annotation.Keep
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.ivy.base.kotlinxserilzation.KSerializerInstant
@@ -28,6 +29,7 @@ data class GoldPurchaseEntity(
     val label: String? = null,
     @SerialName("grams")
     val grams: Double,
+    /** Purity in the metal's units: karats for gold, fineness (out of 1000) for silver. */
     @SerialName("karat")
     val karat: Int,
     @SerialName("gramPrice")
@@ -47,4 +49,11 @@ data class GoldPurchaseEntity(
     @SerialName("paidFromAccountId")
     @Serializable(with = KSerializerUUID::class)
     val paidFromAccountId: UUID? = null,
+    /** The metal's code: XAU for gold, XAG for silver. Backups from before silver are gold. */
+    @SerialName("metal")
+    @ColumnInfo(defaultValue = MetalGoldCode)
+    val metal: String = MetalGoldCode,
 )
+
+/** The metal code that rows from before silver support default to. */
+const val MetalGoldCode = "XAU"

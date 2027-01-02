@@ -44,12 +44,12 @@ interface GoldDao {
     @Query("SELECT * FROM gold_prices")
     suspend fun findAllPrices(): List<GoldPriceEntity>
 
-    @Query("SELECT * FROM gold_prices WHERE currency = :currency ORDER BY epochDay ASC")
-    suspend fun findPricesByCurrency(currency: String): List<GoldPriceEntity>
+    @Query("SELECT * FROM gold_prices WHERE metal = :metal AND currency = :currency ORDER BY epochDay ASC")
+    suspend fun findPrices(metal: String, currency: String): List<GoldPriceEntity>
 
     @Query("SELECT * FROM gold_price_overrides")
     suspend fun findAllOverrides(): List<GoldPriceOverrideEntity>
 
-    @Query("SELECT * FROM gold_price_overrides WHERE currency = :currency")
-    suspend fun findOverride(currency: String): GoldPriceOverrideEntity?
+    @Query("SELECT * FROM gold_price_overrides WHERE metal = :metal AND currency = :currency")
+    suspend fun findOverride(metal: String, currency: String): GoldPriceOverrideEntity?
 }

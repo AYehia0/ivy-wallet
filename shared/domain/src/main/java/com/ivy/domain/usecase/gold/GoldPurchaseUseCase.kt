@@ -6,12 +6,12 @@ import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
-import com.ivy.data.model.AccountType
 import com.ivy.data.model.GoldItemKind
 import com.ivy.data.model.GoldPurchase
 import com.ivy.data.model.GoldPurchaseId
 import com.ivy.data.model.Income
-import com.ivy.data.model.Karat
+import com.ivy.data.model.Purity
+import com.ivy.data.model.metal
 import com.ivy.data.model.PositiveValue
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
@@ -28,8 +28,9 @@ import java.util.UUID
 import javax.inject.Inject
 
 /**
- * Saves and deletes gold purchases together with the transaction that records the money:
- * a transfer from the "paid from" account, or an income to the gold account when there's none.
+ * Saves and deletes metal (gold or silver) purchases together with the transaction that records
+ * the money: a transfer from the "paid from" account, or an income to the metal account when
+ * there's none. The metal comes from the account.
  */
 class GoldPurchaseUseCase @Inject constructor(
     private val goldRepository: GoldRepository,
@@ -43,7 +44,8 @@ class GoldPurchaseUseCase @Inject constructor(
         val kind: GoldItemKind,
         val label: String?,
         val grams: Double,
-        val karat: Int,
+        /** In the account's metal units: karats for gold, fineness for silver. */
+        val purity: Int,
         val gramPrice: Double,
         val workmanshipPerGram: Double,
         val time: Instant,
@@ -54,8 +56,8 @@ class GoldPurchaseUseCase @Inject constructor(
         val goldAccount = ensureNotNull(accountRepository.findById(input.goldAccount)) {
             "Gold account not found"
         }
-        ensure(goldAccount.type == AccountType.Gold) { "Not a gold account" }
-        ensure(input.gramPrice >= 0.0) { "Gold price can't be negative" }
+        val metal = ensureNotNull(goldAccount.type.metal) { "Not a metal account" }
+        ensure(input.gramPrice >= 0.0) { "The price can't be negative" }
         ensure(input.workmanshipPerGram >= 0.0) { "Workmanship can't be negative" }
 
         val paidFrom = input.paidFromAccount?.let { id ->
@@ -69,7 +71,9 @@ class GoldPurchaseUseCase @Inject constructor(
         }
 
         val grams = PositiveDouble.from(input.grams).bind()
-        val karat = ensureNotNull(Karat.from(input.karat)) { "Karat must be between 1 and 24" }
+        val purity = ensureNotNull(Purity.from(metal, input.purity)) {
+            "Purity must be between 1 and ${metal.purityScale}"
+        }
         val totalPaid = PositiveDouble.from(
             GoldCalculator.totalPaid(
                 grams = grams.value,
@@ -94,7 +98,7 @@ class GoldPurchaseUseCase @Inject constructor(
 
         val transaction = purchaseTransaction(
             id = transactionId,
-            title = transactionTitle(label, grams.value, karat),
+            title = transactionTitle(label, grams.value, purity),
             goldAccount = goldAccount,
             paidFrom = paidFrom,
             total = totalPaid,
@@ -108,7 +112,7 @@ class GoldPurchaseUseCase @Inject constructor(
             kind = input.kind,
             label = label,
             grams = grams,
-            karat = karat,
+            purity = purity,
             gramPrice = input.gramPrice,
             workmanshipPerGram = input.workmanshipPerGram,
             totalPaid = totalPaid,
@@ -176,9 +180,9 @@ class GoldPurchaseUseCase @Inject constructor(
     private fun transactionTitle(
         label: NotBlankTrimmedString?,
         grams: Double,
-        karat: Karat,
+        purity: Purity,
     ): NotBlankTrimmedString? {
-        val weight = "${DecimalFormat("#.###").format(grams)}g ${karat.value}K gold"
+        val weight = "${DecimalFormat("#.###").format(grams)}g ${purity.label} ${purity.metal.name.lowercase()}"
         val title = label?.let { "${it.value} · $weight" } ?: weight
         return NotBlankTrimmedString.from(title).getOrNull()
     }

@@ -10,6 +10,7 @@ import com.ivy.data.model.GoldPurchase
 import com.ivy.data.model.GoldPurchaseId
 import com.ivy.data.model.GoldSale
 import com.ivy.data.model.GoldSaleId
+import com.ivy.data.model.Metal
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.PositiveDouble
@@ -108,9 +109,9 @@ class GoldRepository @Inject constructor(
     // endregion
 
     // region Prices
-    suspend fun findPriceHistory(asset: AssetCode): List<GoldPriceSnapshot> =
+    suspend fun findPriceHistory(metal: Metal, asset: AssetCode): List<GoldPriceSnapshot> =
         withContext(dispatchers.io) {
-            goldDao.findPricesByCurrency(asset.code)
+            goldDao.findPrices(metal.code, asset.code)
                 .mapNotNull { with(mapper) { it.toDomain() }.getOrNull() }
         }
 
@@ -120,26 +121,27 @@ class GoldRepository @Inject constructor(
         }
     }
 
-    suspend fun findPriceOverride(asset: AssetCode): PositiveDouble? =
+    suspend fun findPriceOverride(metal: Metal, asset: AssetCode): PositiveDouble? =
         withContext(dispatchers.io) {
-            goldDao.findOverride(asset.code)?.pricePerGram24k
+            goldDao.findOverride(metal.code, asset.code)?.pricePerGram24k
                 ?.let(PositiveDouble::from)?.getOrNull()
         }
 
-    suspend fun savePriceOverride(asset: AssetCode, pricePerGram24k: PositiveDouble) {
+    suspend fun savePriceOverride(metal: Metal, asset: AssetCode, pricePerPureGram: PositiveDouble) {
         withContext(dispatchers.io) {
             writeGoldDao.saveOverride(
                 GoldPriceOverrideEntity(
+                    metal = metal.code,
                     currency = asset.code,
-                    pricePerGram24k = pricePerGram24k.value,
+                    pricePerGram24k = pricePerPureGram.value,
                 )
             )
         }
     }
 
-    suspend fun deletePriceOverride(asset: AssetCode) {
+    suspend fun deletePriceOverride(metal: Metal, asset: AssetCode) {
         withContext(dispatchers.io) {
-            writeGoldDao.deleteOverride(asset.code)
+            writeGoldDao.deleteOverride(metal.code, asset.code)
         }
     }
     // endregion

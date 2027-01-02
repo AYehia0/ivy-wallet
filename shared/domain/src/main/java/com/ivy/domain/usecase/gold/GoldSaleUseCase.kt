@@ -6,12 +6,13 @@ import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
-import com.ivy.data.model.AccountType
 import com.ivy.data.model.Expense
 import com.ivy.data.model.GoldPurchase
 import com.ivy.data.model.GoldSale
 import com.ivy.data.model.GoldSaleId
 import com.ivy.data.model.GoldSaleKind
+import com.ivy.data.model.Metal
+import com.ivy.data.model.isMetal
 import com.ivy.data.model.PositiveValue
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
@@ -44,8 +45,8 @@ class GoldSaleUseCase @Inject constructor(
     data class Input(
         val goldAccount: AccountId,
         val parts: List<GoldSalePart>,
-        /** Per gram of 24K gold, lower karats get their share of it. */
-        val pricePerGram24k: Double,
+        /** Per gram of pure metal, lower purities get their share of it. */
+        val pricePerPureGram: Double,
         val time: Instant,
         val note: String?,
         val depositAccount: AccountId?,
@@ -55,9 +56,9 @@ class GoldSaleUseCase @Inject constructor(
         val goldAccount = ensureNotNull(accountRepository.findById(input.goldAccount)) {
             "Gold account not found"
         }
-        ensure(goldAccount.type == AccountType.Gold) { "Not a gold account" }
+        ensure(goldAccount.type.isMetal) { "Not a metal account" }
         ensure(input.parts.isNotEmpty()) { "Choose the gold to sell" }
-        ensure(input.pricePerGram24k >= 0.0) { "The price can't be negative" }
+        ensure(input.pricePerPureGram >= 0.0) { "The price can't be negative" }
 
         val deposit = input.depositAccount?.let { id ->
             ensureNotNull(accountRepository.findById(id)) { "Account not found" }
@@ -67,7 +68,7 @@ class GoldSaleUseCase @Inject constructor(
             ensure(deposit.asset == goldAccount.asset) {
                 "The account must be in ${goldAccount.asset.code}"
             }
-            ensure(input.pricePerGram24k > 0.0) { "Enter what you sold it for" }
+            ensure(input.pricePerPureGram > 0.0) { "Enter what you sold it for" }
         }
 
         val transactionId = TransactionId(UUID.randomUUID())
@@ -89,7 +90,7 @@ class GoldSaleUseCase @Inject constructor(
                 purchase = purchase.id,
                 kind = GoldSaleKind.Sold,
                 grams = grams,
-                pricePerGram = input.pricePerGram24k * purchase.karat.purity,
+                pricePerGram = input.pricePerPureGram * purchase.purity.fraction,
                 asset = goldAccount.asset,
                 time = input.time,
                 note = note,
@@ -210,9 +211,9 @@ class GoldSaleUseCase @Inject constructor(
 
     private fun transactionTitle(sales: List<GoldSale>, purchases: List<GoldPurchase>): NotBlankTrimmedString? {
         val grams = formatGrams(sales.sumOf { it.grams.value })
-        val karats = purchases.map { it.karat.value }.toSet()
-        val karat = karats.singleOrNull()?.let { " ${it}K" } ?: ""
-        return NotBlankTrimmedString.from("Sold ${grams}g$karat gold").getOrNull()
+        val purity = purchases.map { it.purity }.toSet().singleOrNull()?.let { " ${it.label}" } ?: ""
+        val metal = (purchases.firstOrNull()?.metal ?: Metal.Gold).name.lowercase()
+        return NotBlankTrimmedString.from("Sold ${grams}g$purity $metal").getOrNull()
     }
 
     private fun formatGrams(grams: Double): String = DecimalFormat("#.###").format(grams)

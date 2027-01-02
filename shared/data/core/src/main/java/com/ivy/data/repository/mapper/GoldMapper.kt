@@ -15,7 +15,8 @@ import com.ivy.data.model.GoldPurchaseId
 import com.ivy.data.model.GoldSale
 import com.ivy.data.model.GoldSaleId
 import com.ivy.data.model.GoldSaleKind
-import com.ivy.data.model.Karat
+import com.ivy.data.model.Metal
+import com.ivy.data.model.Purity
 import com.ivy.data.model.TransactionId
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.NotBlankTrimmedString
@@ -34,7 +35,7 @@ class GoldMapper @Inject constructor() {
             kind = GoldItemKind.entries.firstOrNull { it.name == kind } ?: GoldItemKind.Custom,
             label = label?.let(NotBlankTrimmedString::from)?.getOrNull(),
             grams = PositiveDouble.from(grams).bind(),
-            karat = ensureNotNull(Karat.from(karat)) { "Invalid karat: $karat" },
+            purity = ensureNotNull(Purity.from(Metal.fromCode(metal), karat)) { "Invalid purity: $karat" },
             gramPrice = gramPrice,
             workmanshipPerGram = workmanshipPerGram,
             totalPaid = PositiveDouble.from(totalPaid).bind(),
@@ -51,7 +52,7 @@ class GoldMapper @Inject constructor() {
         kind = kind.name,
         label = label?.value,
         grams = grams.value,
-        karat = karat.value,
+        karat = purity.value,
         gramPrice = gramPrice,
         workmanshipPerGram = workmanshipPerGram,
         totalPaid = totalPaid.value,
@@ -59,6 +60,7 @@ class GoldMapper @Inject constructor() {
         dateTime = time,
         transactionId = transaction?.value,
         paidFromAccountId = paidFromAccount?.value,
+        metal = purity.metal.code,
     )
 
     fun GoldSaleEntity.toDomain(): Either<String, GoldSale> = either {
@@ -95,15 +97,17 @@ class GoldMapper @Inject constructor() {
 
     fun GoldPriceEntity.toDomain(): Either<String, GoldPriceSnapshot> = either {
         GoldPriceSnapshot(
+            metal = Metal.fromCode(metal),
             asset = AssetCode.from(currency).bind(),
             date = LocalDate.ofEpochDay(epochDay),
-            pricePerGram24k = PositiveDouble.from(pricePerGram24k).bind(),
+            pricePerPureGram = PositiveDouble.from(pricePerGram24k).bind(),
         )
     }
 
     fun GoldPriceSnapshot.toEntity(): GoldPriceEntity = GoldPriceEntity(
+        metal = metal.code,
         currency = asset.code,
         epochDay = date.toEpochDay(),
-        pricePerGram24k = pricePerGram24k.value,
+        pricePerGram24k = pricePerPureGram.value,
     )
 }

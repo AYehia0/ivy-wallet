@@ -12,8 +12,8 @@ sealed interface GoldEvent {
     /** Puts everything sold together with [sale] back in the holdings. */
     data class UndoSale(val sale: GoldSaleId) : GoldEvent
 
-    /** A price for one gram of [karat] gold in the currency shown on the prices card. */
-    data class SetManualPrice(val pricePerGram: Double, val karat: Int) : GoldEvent
+    /** A price for one gram of [purity] gold in the currency shown on the prices card. */
+    data class SetManualPrice(val pricePerGram: Double, val purity: Int) : GoldEvent
     data object UseSpotPrice : GoldEvent
     data class ChangePriceCurrency(val currency: String) : GoldEvent
 

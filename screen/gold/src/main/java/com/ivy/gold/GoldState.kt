@@ -5,7 +5,7 @@ import com.ivy.data.model.AccountId
 import com.ivy.data.model.GoldItemKind
 import com.ivy.data.model.GoldPurchaseId
 import com.ivy.data.model.GoldSaleId
-import com.ivy.data.model.Karat
+import com.ivy.data.model.Metal
 import com.ivy.data.model.GoldPriceSource
 import com.ivy.domain.usecase.gold.GoldChartPoint
 import com.ivy.domain.usecase.gold.GoldSalePart
@@ -21,8 +21,8 @@ data class GoldState(
     val account: GoldAccountUi?,
     val summary: GoldSummaryUi,
     val prices: GoldPricesUi?,
-    /** Today's 24K price per gram in the account's currency, for valuing new purchases. */
-    val accountPricePerGram24k: Double?,
+    /** Today's price per gram of pure metal in the account's currency, for valuing new purchases. */
+    val accountPricePerPureGram: Double?,
     val priceCurrency: String,
     val chart: ImmutableList<GoldChartPoint>,
     /** Items you still have, at least part of. */
@@ -37,7 +37,7 @@ data class GoldState(
             account = null,
             summary = GoldSummaryUi.Empty,
             prices = null,
-            accountPricePerGram24k = null,
+            accountPricePerPureGram = null,
             priceCurrency = "",
             chart = persistentListOf(),
             purchases = persistentListOf(),
@@ -54,6 +54,7 @@ data class GoldAccountUi(
     val color: Int,
     val icon: String?,
     val currency: String,
+    val metal: Metal,
     val includeInBalance: Boolean,
     val orderNum: Double,
 )
@@ -71,8 +72,8 @@ data class GoldSummaryUi(
     val profitPercent: Double?,
     val unrealizedProfit: Double?,
     val realizedProfit: Double,
-    /** Karat to grams, highest karat first. */
-    val gramsByKarat: ImmutableMap<Int, Double>,
+    /** Purity (karat or fineness) to grams, purest first. */
+    val gramsByPurity: ImmutableMap<Int, Double>,
     val soldGrams: Double,
     val soldFor: Double,
     val givenGrams: Double,
@@ -92,7 +93,7 @@ data class GoldSummaryUi(
             profitPercent = null,
             unrealizedProfit = null,
             realizedProfit = 0.0,
-            gramsByKarat = persistentMapOf(),
+            gramsByPurity = persistentMapOf(),
             soldGrams = 0.0,
             soldFor = 0.0,
             givenGrams = 0.0,
@@ -103,12 +104,13 @@ data class GoldSummaryUi(
 
 @Immutable
 data class GoldPricesUi(
+    val metal: Metal,
     val currency: String,
     val source: GoldPriceSource,
-    val pricePerGram24k: Double,
+    val pricePerPureGram: Double,
 )
 
-fun GoldPricesUi.pricePerGram(karat: Int): Double = pricePerGram24k * karat / Karat.MAX
+fun GoldPricesUi.pricePerGram(purity: Int): Double = pricePerPureGram * purity / metal.purityScale
 
 @Immutable
 data class GoldPurchaseUi(
@@ -118,7 +120,7 @@ data class GoldPurchaseUi(
     val grams: Double,
     /** Grams you still have, less than [grams] after selling or giving away part of it. */
     val remainingGrams: Double,
-    val karat: Int,
+    val purity: Int,
     val gramPrice: Double,
     val workmanshipPerGram: Double,
     val totalPaid: Double,
@@ -169,7 +171,7 @@ data class PaidFromAccountUi(
 @Immutable
 data class GoldSellForm(
     val parts: List<GoldSalePart>,
-    val pricePerGram24k: Double,
+    val pricePerPureGram: Double,
     val date: LocalDate,
     val note: String,
     val depositAccount: AccountId?,
@@ -182,7 +184,7 @@ data class GoldPurchaseForm(
     val kind: GoldItemKind,
     val label: String,
     val grams: Double,
-    val karat: Int,
+    val purity: Int,
     val gramPrice: Double,
     val workmanshipPerGram: Double,
     val date: LocalDate,

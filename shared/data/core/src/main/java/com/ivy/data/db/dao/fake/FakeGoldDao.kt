@@ -16,8 +16,8 @@ import java.util.UUID
 class FakeGoldDao : GoldDao, WriteGoldDao {
     private val purchases = MutableStateFlow<Map<UUID, GoldPurchaseEntity>>(emptyMap())
     private val sales = MutableStateFlow<Map<UUID, GoldSaleEntity>>(emptyMap())
-    private val prices = mutableMapOf<Pair<String, Long>, GoldPriceEntity>()
-    private val overrides = mutableMapOf<String, GoldPriceOverrideEntity>()
+    private val prices = mutableMapOf<Triple<String, String, Long>, GoldPriceEntity>()
+    private val overrides = mutableMapOf<Pair<String, String>, GoldPriceOverrideEntity>()
 
     override suspend fun findAllPurchases(): List<GoldPurchaseEntity> =
         purchases.value.values.sortedBy { it.dateTime }
@@ -74,12 +74,13 @@ class FakeGoldDao : GoldDao, WriteGoldDao {
 
     override suspend fun findAllPrices(): List<GoldPriceEntity> = prices.values.toList()
 
-    override suspend fun findPricesByCurrency(currency: String): List<GoldPriceEntity> =
-        prices.values.filter { it.currency == currency }.sortedBy { it.epochDay }
+    override suspend fun findPrices(metal: String, currency: String): List<GoldPriceEntity> =
+        prices.values.filter { it.metal == metal && it.currency == currency }.sortedBy { it.epochDay }
 
     override suspend fun findAllOverrides(): List<GoldPriceOverrideEntity> = overrides.values.toList()
 
-    override suspend fun findOverride(currency: String): GoldPriceOverrideEntity? = overrides[currency]
+    override suspend fun findOverride(metal: String, currency: String): GoldPriceOverrideEntity? =
+        overrides[metal to currency]
 
     override suspend fun savePurchase(value: GoldPurchaseEntity) {
         purchases.value = purchases.value + (value.id to value)
@@ -98,7 +99,7 @@ class FakeGoldDao : GoldDao, WriteGoldDao {
     }
 
     override suspend fun savePrice(value: GoldPriceEntity) {
-        prices[value.currency to value.epochDay] = value
+        prices[Triple(value.metal, value.currency, value.epochDay)] = value
     }
 
     override suspend fun savePrices(values: List<GoldPriceEntity>) {
@@ -106,15 +107,15 @@ class FakeGoldDao : GoldDao, WriteGoldDao {
     }
 
     override suspend fun saveOverride(value: GoldPriceOverrideEntity) {
-        overrides[value.currency] = value
+        overrides[value.metal to value.currency] = value
     }
 
     override suspend fun saveOverrides(values: List<GoldPriceOverrideEntity>) {
         values.forEach { saveOverride(it) }
     }
 
-    override suspend fun deleteOverride(currency: String) {
-        overrides.remove(currency)
+    override suspend fun deleteOverride(metal: String, currency: String) {
+        overrides.remove(metal to currency)
     }
 
     override suspend fun deleteAllPurchases() {

@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.ivy.base.legacy.Theme
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
-import com.ivy.data.model.AccountType
+import com.ivy.data.model.isMetal
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
@@ -168,7 +168,7 @@ private fun BoxWithConstraintsScope.UI(
         }
         items(state.accountsData) {
             Spacer(Modifier.height(16.dp))
-            if (it.account.type == AccountType.Gold) {
+            if (it.account.type.isMetal) {
                 GoldAccountCard(
                     accountData = it,
                     gold = state.goldCards[it.account.id.value],

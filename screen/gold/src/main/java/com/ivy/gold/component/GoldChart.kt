@@ -19,10 +19,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -38,12 +40,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.ivy.data.model.Metal
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.domain.usecase.gold.GoldChartPoint
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.format
 import com.ivy.ui.R
+import com.ivy.ui.color
+import com.ivy.ui.lowerNameRes
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.Red
 import kotlinx.collections.immutable.ImmutableList
@@ -55,10 +60,18 @@ import kotlin.math.abs
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-val GoldColor = Color(0xFFD4A62A)
-val GoldLightColor = Color(0xFFF5D76E)
-val GoldGradientStart = Color(0xFFB8860B)
-val GoldGradientEnd = Color(0xFFF5D76E)
+/**
+ * The metal the screen shows, gold or silver: it picks the accent color and the wording.
+ * Nearly every gold composable needs it, so it's provided once by the screen instead of passed down.
+ */
+@Suppress("CompositionLocalAllowlist")
+val LocalMetal = staticCompositionLocalOf { Metal.Gold }
+
+/** The accent color of the metal shown on the screen. */
+val GoldColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalMetal.current.color
 val SoldColor = Color(0xFF5C3DF5)
 val GiftColor = Color(0xFFF53D9D)
 
@@ -107,6 +120,7 @@ fun GoldChart(
         val zeroColor = UI.colors.gray
         val guideColor = UI.colors.medium
         val pureColor = UI.colors.pure
+        val accentColor = GoldColor
         val gainColor = Green
         val lossColor = Red
         Canvas(
@@ -169,7 +183,7 @@ fun GoldChart(
             }
             drawPath(
                 path = profitPath,
-                color = GoldColor,
+                color = accentColor,
                 style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
 
@@ -177,7 +191,7 @@ fun GoldChart(
                 val point = points[index]
                 val center = Offset(chart.x(index), chart.y(point.profit))
                 drawCircle(color = pureColor, radius = 6.dp.toPx(), center = center)
-                drawCircle(color = point.markerColor(), radius = 4.dp.toPx(), center = center)
+                drawCircle(color = point.markerColor(accentColor), radius = 4.dp.toPx(), center = center)
             }
 
             selectedIndex?.takeIf { it in points.indices }?.let { index ->
@@ -189,7 +203,7 @@ fun GoldChart(
                     end = Offset(x, size.height),
                     strokeWidth = 1.dp.toPx(),
                 )
-                drawCircle(color = GoldColor, radius = 7.dp.toPx(), center = Offset(x, chart.y(point.profit)))
+                drawCircle(color = accentColor, radius = 7.dp.toPx(), center = Offset(x, chart.y(point.profit)))
             }
         }
 
@@ -203,8 +217,8 @@ fun GoldChart(
     }
 }
 
-private fun GoldChartPoint.markerColor(): Color = when {
-    isPurchase -> GoldColor
+private fun GoldChartPoint.markerColor(purchaseColor: Color): Color = when {
+    isPurchase -> purchaseColor
     isSale -> SoldColor
     else -> GiftColor
 }
@@ -212,6 +226,7 @@ private fun GoldChartPoint.markerColor(): Color = when {
 @Suppress("LongMethod")
 @Composable
 private fun ChartReadout(point: GoldChartPoint, currency: String, showTime: Boolean) {
+    val metalName = stringResource(LocalMetal.current.lowerNameRes())
     val profit = point.profit
     val date = if (showTime) {
         point.time.atZone(ZoneId.systemDefault())
@@ -221,10 +236,11 @@ private fun ChartReadout(point: GoldChartPoint, currency: String, showTime: Bool
     }
     Column {
         Text(
-            text = stringResource(
-                if (point.isAllGone) R.string.gold_chart_all_gone_on else R.string.gold_chart_if_sold_on,
-                date,
-            ),
+            text = if (point.isAllGone) {
+                stringResource(R.string.gold_chart_all_gone_on, date, metalName)
+            } else {
+                stringResource(R.string.gold_chart_if_sold_on, date)
+            },
             style = UI.typo.c.style(color = UI.colors.gray, fontWeight = FontWeight.Bold)
         )
         Spacer(Modifier.height(4.dp))
@@ -262,7 +278,7 @@ private fun ChartReadout(point: GoldChartPoint, currency: String, showTime: Bool
         // With nothing left, all the profit is from selling: the line above says it
         if (point.realized != 0.0 && !point.isAllGone) {
             Text(
-                text = stringResource(R.string.gold_chart_realized, signed(point.realized, currency)),
+                text = stringResource(R.string.gold_chart_realized, metalName, signed(point.realized, currency)),
                 style = UI.typo.nC.style(color = UI.colors.gray)
             )
         }
