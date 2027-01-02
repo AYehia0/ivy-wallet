@@ -14,7 +14,16 @@ import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
+import com.ivy.data.model.Account
+import com.ivy.data.model.AccountType
 import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.GoldRepository
+import com.ivy.domain.usecase.gold.GoldCalculator
+import com.ivy.domain.usecase.gold.GoldPriceUseCase
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentMap
+import java.util.UUID
 import com.ivy.domain.features.Features
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.AccountData
@@ -51,6 +60,8 @@ class AccountsViewModel @Inject constructor(
     private val features: Features,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
+    private val goldRepository: GoldRepository,
+    private val goldPriceUseCase: GoldPriceUseCase,
 ) : ComposeViewModel<AccountsState, AccountsEvent>() {
     private var baseCurrency by mutableStateOf("")
     private var accountsData by mutableStateOf(listOf<AccountData>())
@@ -59,6 +70,11 @@ class AccountsViewModel @Inject constructor(
     private var totalBalanceWithoutExcluded by mutableStateOf("")
     private var totalBalanceWithoutExcludedText by mutableStateOf("")
     private var reorderVisible by mutableStateOf(false)
+    private var goldCards by mutableStateOf(persistentMapOf<UUID, GoldCardUi>())
+    private var hideBalance by mutableStateOf(false)
+
+    /** Hidden amounts were tapped: they stay shown until the tab is opened again. */
+    private var revealed = false
 
     init {
         viewModelScope.launch {
@@ -91,7 +107,9 @@ class AccountsViewModel @Inject constructor(
             totalBalanceWithoutExcludedText = getTotalBalanceWithoutExcludedText(),
             reorderVisible = getReorderVisible(),
             compactAccountsModeEnabled = getCompactAccountsMode(),
-            hideTotalBalance = getHideTotalBalance()
+            hideTotalBalance = getHideTotalBalance(),
+            goldCards = goldCards,
+            hideBalance = hideBalance,
         )
     }
 
@@ -145,6 +163,7 @@ class AccountsViewModel @Inject constructor(
             when (event) {
                 is AccountsEvent.OnReorder -> reorder(event.reorderedList)
                 is AccountsEvent.OnReorderModalVisible -> reorderModalVisible(event.reorderVisible)
+                AccountsEvent.OnHiddenBalanceClick -> revealBalance()
             }
         }
     }
@@ -160,12 +179,20 @@ class AccountsViewModel @Inject constructor(
     }
 
     private fun onStart() {
+        revealed = false
         viewModelScope.launch(Dispatchers.Default) {
             startInternally()
         }
     }
 
+    // Stays shown while you scroll: until the tab is opened again
+    private fun revealBalance() {
+        revealed = true
+        hideBalance = false
+    }
+
     private suspend fun startInternally() {
+        hideBalance = !revealed && sharedPrefs.getBoolean(SharedPrefs.HIDE_ACCOUNTS_BALANCE, false)
         val period = com.ivy.legacy.data.model.TimePeriod.currentMonth(
             startDayOfMonth = ivyContext.startDayOfMonth
         ) // this must be monthly
@@ -200,7 +227,9 @@ class AccountsViewModel @Inject constructor(
         ).toDouble()
 
         baseCurrency = baseCurrencyCode
-        accountsData = accountsDataList
+        // Gold accounts always come first, the rest keep their order
+        accountsData = accountsDataList.sortedBy { it.account.type != AccountType.Gold }
+        goldCards = calculateGoldCards(accounts.filter { it.type == AccountType.Gold })
         totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString()
         totalBalanceWithExcludedText = context.getString(
             R.string.total,
@@ -219,7 +248,30 @@ class AccountsViewModel @Inject constructor(
         )
     }
 
+    private suspend fun calculateGoldCards(goldAccounts: List<Account>): PersistentMap<UUID, GoldCardUi> =
+        goldAccounts.associate { account ->
+            val price = goldPriceUseCase.currentPrice(account.asset)?.pricePerGram24k?.value
+            val summary = GoldCalculator.summary(
+                purchases = goldRepository.findPurchases(account.id),
+                sales = goldRepository.findSales(account.id),
+                pricePerGram24k = price,
+            )
+            account.id.value to GoldCardUi(
+                invested = summary.invested,
+                marketValue = summary.marketValue,
+                profit = summary.profit,
+                profitPercent = summary.profitPercent,
+                totalGrams = summary.totalGrams,
+                pricePerGram24k = price,
+                totalPaid = summary.totalPaid,
+                soldFor = summary.soldFor + summary.givenValue,
+                soldGrams = summary.soldGrams + summary.givenGrams,
+            )
+        }.toPersistentMap()
+
     private fun reorderModalVisible(visible: Boolean) {
         reorderVisible = visible
     }
 }
+
+/** How long a tap shows hidden balances, like on the Home screen. */

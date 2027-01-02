@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
@@ -32,6 +33,8 @@ import com.ivy.data.model.IntervalType
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.api.LocalTimeConverter
+import com.ivy.design.api.LocalTimeFormatter
+import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
@@ -47,9 +50,13 @@ import com.ivy.legacy.utils.uppercaseLocal
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.time.TimeFormatter
 import com.ivy.wallet.ui.theme.Blue
 import com.ivy.wallet.ui.theme.Gradient
 import com.ivy.wallet.ui.theme.Green
+import com.ivy.wallet.ui.theme.GradientGreen
+import com.ivy.wallet.ui.theme.White
+import com.ivy.wallet.ui.theme.gradientExpenses
 import com.ivy.wallet.ui.theme.Orange
 import com.ivy.wallet.ui.theme.components.IvyButton
 import com.ivy.wallet.ui.theme.components.IvyIcon
@@ -69,6 +76,9 @@ fun LazyItemScope.PlannedPaymentCard(
     categories: ImmutableList<Category>,
     accounts: ImmutableList<Account>,
     plannedPayment: PlannedPaymentRule,
+    nextPayment: Transaction? = null,
+    onPayOrGet: (Transaction) -> Unit = {},
+    onSkip: (Transaction) -> Unit = {},
     onClick: (PlannedPaymentRule) -> Unit,
 ) {
     Spacer(Modifier.height(12.dp))
@@ -129,7 +139,80 @@ fun LazyItemScope.PlannedPaymentCard(
             amount = plannedPayment.amount
         )
 
+        if (nextPayment != null) {
+            NextPayment(
+                transaction = nextPayment,
+                onPayOrGet = onPayOrGet,
+                onSkip = onSkip,
+            )
+        }
+
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/**
+ * The next unpaid payment and its Skip / Pay or Get buttons. Paying it here works before its due
+ * date too, e.g. when a salary comes in early.
+ */
+@Composable
+private fun NextPayment(
+    transaction: Transaction,
+    onPayOrGet: (Transaction) -> Unit,
+    onSkip: (Transaction) -> Unit,
+) {
+    val dueDate = transaction.dueDate ?: return
+    val timeFormatter = LocalTimeFormatter.current
+    val timeProvider = LocalTimeProvider.current
+    val isExpense = transaction.type == TransactionType.EXPENSE
+
+    Column {
+        Spacer(Modifier.height(16.dp))
+        Text(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            text = stringResource(
+                R.string.planned_payment_next,
+                with(timeFormatter) { dueDate.formatLocal(TimeFormatter.Style.DateOnly(includeWeekDay = true)) }
+            ).uppercase(),
+            style = UI.typo.nC.style(
+                color = if (dueDate.isAfter(timeProvider.utcNow())) Orange else UI.colors.gray,
+                fontWeight = FontWeight.Bold
+            )
+        )
+        Spacer(Modifier.height(12.dp))
+        Row {
+            IvyButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 24.dp),
+                text = stringResource(R.string.skip),
+                wrapContentMode = false,
+                backgroundGradient = Gradient.solid(UI.colors.pure),
+                textStyle = UI.typo.b2.style(
+                    color = UI.colors.pureInverse,
+                    fontWeight = FontWeight.Bold
+                )
+            ) {
+                onSkip(transaction)
+            }
+
+            Spacer(Modifier.width(8.dp))
+
+            IvyButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 24.dp),
+                text = stringResource(if (isExpense) R.string.pay else R.string.get),
+                wrapContentMode = false,
+                backgroundGradient = if (isExpense) gradientExpenses() else GradientGreen,
+                textStyle = UI.typo.b2.style(
+                    color = if (isExpense) UI.colors.pure else White,
+                    fontWeight = FontWeight.Bold
+                )
+            ) {
+                onPayOrGet(transaction)
+            }
+        }
     }
 }
 

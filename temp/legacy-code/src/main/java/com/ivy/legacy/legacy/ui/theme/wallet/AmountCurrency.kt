@@ -79,10 +79,15 @@ fun AmountCurrencyB1(
     currency: String,
     amountFontWeight: FontWeight = FontWeight.Bold,
     textColor: Color = UI.colors.pureInverse,
-    shortenBigNumbers: Boolean = false
+    shortenBigNumbers: Boolean = false,
+    hidden: Boolean = false,
 ) {
     val shortAmount = shortenBigNumbers && shouldShortAmount(amount)
-    val text = if (shortAmount) shortenAmount(amount) else amount.format(currency)
+    val text = when {
+        hidden -> HiddenAmount
+        shortAmount -> shortenAmount(amount)
+        else -> amount.format(currency)
+    }
     Text(
         modifier = Modifier.testTag("amount_currency_b1"),
         text = text,
@@ -185,3 +190,6 @@ fun AmountCurrencyCaption(
         )
     )
 }
+
+/** What an amount shows instead of its value with "Hide balance" on. */
+const val HiddenAmount = "****"

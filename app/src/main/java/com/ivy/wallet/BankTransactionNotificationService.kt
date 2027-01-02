@@ -17,7 +17,7 @@ object BankTransactionNotificationService {
     private const val TAG = "IvyWallet_BankNotification"
     private const val CHANNEL_ID = "BANK_TRANSACTION_CHANNEL"
     private const val NOTIFICATION_ID_BASE = 3000
-    
+
     /**
      * Create notification channel for bank transactions
      */
@@ -30,13 +30,13 @@ object BankTransactionNotificationService {
             enableVibration(true)
             setShowBadge(true)
         }
-        
+
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.createNotificationChannel(channel)
-        
+
         Log.d(TAG, "✅ Bank transaction notification channel created")
     }
-    
+
     /**
      * Show notification for detected bank transaction
      */
@@ -48,12 +48,12 @@ object BankTransactionNotificationService {
         Log.d(TAG, "Bank: ${transaction.bankName}")
         Log.d(TAG, "Amount: ${transaction.amount} ${transaction.currency}")
         Log.d(TAG, "Type: ${transaction.transactionType}")
-        
+
         if (!hasNotificationPermission(context)) {
             Log.w(TAG, "❌ Notification permission not granted")
             return
         }
-        
+
         // Create intent to open add expense screen with pre-filled data
         val intent = Intent(context, RootActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -63,19 +63,19 @@ object BankTransactionNotificationService {
             putExtra("bank_transaction_bank", transaction.bankName)
             putExtra("bank_transaction_merchant", transaction.merchant)
         }
-        
+
         val pendingIntent = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID_BASE + transaction.hashCode(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        
+
         // Create notification
         val title = "💰 ${transaction.bankName} Transaction Detected"
         val text = "${getTransactionTypeEmoji(transaction.transactionType)} ${transaction.amount} ${transaction.currency}" +
-                (transaction.merchant?.let { " at $it" } ?: "")
-        
+            (transaction.merchant?.let { " at $it" } ?: "")
+
         val bigText = buildString {
             append("Bank: ${transaction.bankName}\n")
             append("Amount: ${transaction.amount} ${transaction.currency}\n")
@@ -85,7 +85,7 @@ object BankTransactionNotificationService {
             transaction.balance?.let { append("Balance: $it ${transaction.currency}\n") }
             append("\nTap to add to Ivy Wallet")
         }
-        
+
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(com.ivy.ui.R.drawable.ic_notification)
             .setContentTitle(title)
@@ -96,10 +96,10 @@ object BankTransactionNotificationService {
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-        
+
         // Add action buttons for future phases
         addNotificationActions(builder, context, transaction)
-        
+
         try {
             with(NotificationManagerCompat.from(context)) {
                 if (ActivityCompat.checkSelfPermission(
@@ -117,7 +117,7 @@ object BankTransactionNotificationService {
             Log.e(TAG, "❌ Failed to send notification", e)
         }
     }
-    
+
     private fun addNotificationActions(
         builder: NotificationCompat.Builder,
         context: Context,
@@ -135,13 +135,13 @@ object BankTransactionNotificationService {
             quickAddIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        
+
         builder.addAction(
             com.ivy.ui.R.drawable.ic_notification,
             "Quick Add",
             quickAddPendingIntent
         )
-        
+
         // Action 2: Dismiss
         val dismissIntent = Intent(context, BankTransactionNotificationReceiver::class.java).apply {
             action = "DISMISS_TRANSACTION"
@@ -153,14 +153,14 @@ object BankTransactionNotificationService {
             dismissIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        
+
         builder.addAction(
             com.ivy.ui.R.drawable.ic_delete,
             "Dismiss",
             dismissPendingIntent
         )
     }
-    
+
     private fun createTransactionDescription(transaction: BankSmsParser.BankTransaction): String {
         return buildString {
             append("${transaction.bankName} ")
@@ -169,7 +169,7 @@ object BankTransactionNotificationService {
             transaction.accountNumber?.let { append(" (*$it)") }
         }
     }
-    
+
     private fun getTransactionTypeEmoji(type: BankSmsParser.TransactionType): String {
         return when (type) {
             BankSmsParser.TransactionType.DEBIT -> "💸"
@@ -178,7 +178,7 @@ object BankTransactionNotificationService {
             BankSmsParser.TransactionType.UNKNOWN -> "💳"
         }
     }
-    
+
     private fun hasNotificationPermission(context: Context): Boolean {
         return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             ActivityCompat.checkSelfPermission(

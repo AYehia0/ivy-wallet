@@ -26,6 +26,7 @@ import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.springBounce
+import com.ivy.wallet.ui.theme.wallet.HiddenAmount
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.Orange
 import com.ivy.wallet.ui.theme.Red
@@ -43,6 +44,7 @@ fun SectionDivider(
     expenses: Double,
 
     showIncomeExpenseRow: Boolean = true,
+    hideAmounts: Boolean = false,
 
     setExpanded: (Boolean) -> Unit
 ) {
@@ -79,7 +81,8 @@ fun SectionDivider(
                 SectionDividerIncomeExpenseRow(
                     income = income,
                     expenses = expenses,
-                    baseCurrency = baseCurrency
+                    baseCurrency = baseCurrency,
+                    hidden = hideAmounts,
                 )
             } else {
                 Spacer(Modifier.height(8.dp))
@@ -101,15 +104,18 @@ fun SectionDivider(
 private fun SectionDividerIncomeExpenseRow(
     income: Double,
     expenses: Double,
-    baseCurrency: String
+    baseCurrency: String,
+    hidden: Boolean,
 ) {
+    fun amount(value: Double) = if (hidden) HiddenAmount else value.format(baseCurrency)
+
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (expenses > 0) {
             Text(
                 modifier = Modifier.testTag("upcoming_expense"),
-                text = "${expenses.format(baseCurrency)} $baseCurrency",
+                text = "${amount(expenses)} $baseCurrency",
                 style = UI.typo.nC.style(
                     fontWeight = FontWeight.ExtraBold,
                     color = UI.colors.pureInverse
@@ -136,7 +142,7 @@ private fun SectionDividerIncomeExpenseRow(
         if (income > 0) {
             Text(
                 modifier = Modifier.testTag("upcoming_income"),
-                text = "${income.format(baseCurrency)} $baseCurrency",
+                text = "${amount(income)} $baseCurrency",
                 style = UI.typo.nC.style(
                     fontWeight = FontWeight.ExtraBold,
                     color = UI.colors.green

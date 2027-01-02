@@ -1,6 +1,7 @@
 package com.ivy.legacy.datamodel.temp
 
 import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.repository.mapper.accountTypeFromEntity
 import com.ivy.legacy.datamodel.Account
 
 fun AccountEntity.toLegacyDomain(): Account = Account(
@@ -12,5 +13,6 @@ fun AccountEntity.toLegacyDomain(): Account = Account(
     includeInBalance = includeInBalance,
     isSynced = isSynced,
     isDeleted = isDeleted,
-    id = id
+    id = id,
+    type = accountTypeFromEntity(type),
 )

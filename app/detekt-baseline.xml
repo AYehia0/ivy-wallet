@@ -1,0 +1,13 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>ForbiddenComment:RootViewModel.kt$RootViewModel$// TODO: Implement quick add functionality</ID>
+    <ID>ForbiddenComment:SmsReceiver.kt$SmsReceiver$// TODO: Implement auto-add functionality</ID>
+    <ID>LongMethod:BankTransactionNotificationService.kt$BankTransactionNotificationService$fun showTransactionNotification( context: Context, transaction: BankSmsParser.BankTransaction )</ID>
+    <ID>MagicNumber:SmsReceiver.kt$SmsReceiver$0.7f</ID>
+    <ID>MaxLineLength:BankTransactionNotificationService.kt$BankTransactionNotificationService$val</ID>
+    <ID>ReturnCount:RootViewModel.kt$RootViewModel$@Suppress("SwallowedException") private fun handleSpecialStart(intent: Intent): Boolean</ID>
+    <ID>TooGenericExceptionCaught:BankTransactionNotificationService.kt$BankTransactionNotificationService$e: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

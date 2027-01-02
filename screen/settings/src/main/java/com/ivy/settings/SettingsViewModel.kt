@@ -9,12 +9,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
@@ -41,9 +41,9 @@ import com.ivy.wallet.domain.action.settings.SettingsAct
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @Stable
 @SuppressLint("StaticFieldLeak")
@@ -51,19 +51,19 @@ import kotlinx.coroutines.launch
 class SettingsViewModel
 @Inject
 constructor(
-        private val settingsDao: SettingsDao,
-        private val ivyContext: IvyWalletCtx,
-        private val logoutLogic: LogoutLogic,
-        private val sharedPrefs: SharedPrefs,
-        private val backupDataUseCase: BackupDataUseCase,
-        private val startDayOfMonthAct: StartDayOfMonthAct,
-        private val updateStartDayOfMonthAct: UpdateStartDayOfMonthAct,
-        private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
-        private val settingsAct: SettingsAct,
-        private val updateSettingsAct: UpdateSettingsAct,
-        private val settingsWriter: WriteSettingsDao,
-        private val exportCsvUseCase: ExportCsvUseCase,
-        @ApplicationContext private val context: Context
+    private val settingsDao: SettingsDao,
+    private val ivyContext: IvyWalletCtx,
+    private val logoutLogic: LogoutLogic,
+    private val sharedPrefs: SharedPrefs,
+    private val backupDataUseCase: BackupDataUseCase,
+    private val startDayOfMonthAct: StartDayOfMonthAct,
+    private val updateStartDayOfMonthAct: UpdateStartDayOfMonthAct,
+    private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
+    private val settingsAct: SettingsAct,
+    private val updateSettingsAct: UpdateSettingsAct,
+    private val settingsWriter: WriteSettingsDao,
+    private val exportCsvUseCase: ExportCsvUseCase,
+    @ApplicationContext private val context: Context
 ) : ComposeViewModel<SettingsState, SettingsEvent>() {
 
     private val currencyCode = mutableStateOf("")
@@ -74,6 +74,7 @@ constructor(
     private val hideCurrentBalance = mutableStateOf(false)
     private val dailyReminder = mutableStateOf(false)
     private val hideIncome = mutableStateOf(false)
+    private val hideAccountsBalance = mutableStateOf(false)
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val startDateOfMonth = mutableIntStateOf(1)
     private val progressState = mutableStateOf(false)
@@ -88,23 +89,24 @@ constructor(
         LaunchedEffect(Unit) { onStart() }
 
         return SettingsState(
-                currencyCode = getCurrencyCode(),
-                name = getName(),
-                currentTheme = getCurrentTheme(),
-                lockApp = getLockApp(),
-                showNotifications = getShowNotifications(),
-                hideCurrentBalance = getHideCurrentBalance(),
-                dailyReminder = getDialyReminder(),
-                treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
-                startDateOfMonth = getStartDateOfMonth(),
-                progressState = getProgressState(),
-                hideIncome = getHideIncome(),
-                languageOptionVisible = isLanguageOptionVisible(),
-                smsMonitoringEnabled = getSmsMonitoringEnabled(),
-                smsAutoAddEnabled = getSmsAutoAddEnabled(),
-                monitoredBanks = getMonitoredBanks(),
-                showNotificationPermissionDialog = getShowNotificationPermissionDialog(),
-                requestNotificationPermission = getRequestNotificationPermission()
+            currencyCode = getCurrencyCode(),
+            name = getName(),
+            currentTheme = getCurrentTheme(),
+            lockApp = getLockApp(),
+            showNotifications = getShowNotifications(),
+            hideCurrentBalance = getHideCurrentBalance(),
+            dailyReminder = getDialyReminder(),
+            treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
+            startDateOfMonth = getStartDateOfMonth(),
+            progressState = getProgressState(),
+            hideIncome = getHideIncome(),
+            hideAccountsBalance = hideAccountsBalance.value,
+            languageOptionVisible = isLanguageOptionVisible(),
+            smsMonitoringEnabled = getSmsMonitoringEnabled(),
+            smsAutoAddEnabled = getSmsAutoAddEnabled(),
+            monitoredBanks = getMonitoredBanks(),
+            showNotificationPermissionDialog = getShowNotificationPermissionDialog(),
+            requestNotificationPermission = getRequestNotificationPermission()
         )
     }
 
@@ -116,6 +118,7 @@ constructor(
         initializeShowNotifications()
         initializeHideCurrentBalance()
         initializeHideIncome()
+        hideAccountsBalance.value = sharedPrefs.getBoolean(SharedPrefs.HIDE_ACCOUNTS_BALANCE, false)
         initializeDialyReminder()
         initializeTransfersAsIncomeExpense()
         initializeStartDateOfMonth()
@@ -162,7 +165,7 @@ constructor(
 
     private fun initializeTransfersAsIncomeExpense() {
         treatTransfersAsIncomeExpense.value =
-                sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
+            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
     }
 
     private suspend fun initializeStartDateOfMonth() {
@@ -171,7 +174,7 @@ constructor(
 
     private fun initializeSmsMonitoring() {
         smsMonitoringEnabled.value =
-                sharedPrefs.getBoolean(SharedPrefs.SMS_MONITORING_ENABLED, false)
+            sharedPrefs.getBoolean(SharedPrefs.SMS_MONITORING_ENABLED, false)
     }
 
     private fun initializeSmsAutoAdd() {
@@ -180,11 +183,11 @@ constructor(
 
     private fun initializeMonitoredBanks() {
         monitoredBanks.value =
-                sharedPrefs.getString(
-                        SharedPrefs.MONITORED_BANKS,
-                        "QNB EGYPT,CIB"
-                )
-                        ?: ""
+            sharedPrefs.getString(
+                SharedPrefs.MONITORED_BANKS,
+                "QNB EGYPT,CIB"
+            )
+                ?: ""
     }
 
     @Composable
@@ -282,10 +285,11 @@ constructor(
             is SettingsEvent.SetShowNotifications -> setShowNotifications(event.showNotifications)
             is SettingsEvent.SetDailyReminder -> setDialyReminder(event.dailyReminder)
             is SettingsEvent.SetHideCurrentBalance ->
-                    setHideCurrentBalance(event.hideCurrentBalance)
+                setHideCurrentBalance(event.hideCurrentBalance)
             is SettingsEvent.SetHideIncome -> setHideIncome(event.hideIncome)
+            is SettingsEvent.SetHideAccountsBalance -> setHideAccountsBalance(event.hide)
             is SettingsEvent.SetTransfersAsIncomeExpense ->
-                    setTransfersAsIncomeExpense(event.treatTransfersAsIncomeExpense)
+                setTransfersAsIncomeExpense(event.treatTransfersAsIncomeExpense)
             is SettingsEvent.SetStartDateOfMonth -> setStartDateOfMonth(event.startDate)
             is SettingsEvent.SetSmsMonitoring -> setSmsMonitoring(event.enabled)
             is SettingsEvent.SetSmsAutoAdd -> setSmsAutoAdd(event.enabled)
@@ -321,7 +325,7 @@ constructor(
 
     private fun exportToCSV(rootScreen: RootScreen) {
         ivyContext.createNewFile(
-                "IvyWalletExport_${
+            "IvyWalletExport_${
                 timeNowUTC().getISOFormattedDateTime()
             }.csv"
         ) { fileUri ->
@@ -335,7 +339,7 @@ constructor(
 
     private fun exportToZip(rootScreen: RootScreen) {
         ivyContext.createNewFile(
-                "IvyWalletBackup_${
+            "IvyWalletBackup_${
                 timeNowUTC().getISOFormattedDateTime()
             }.zip"
         ) { fileUri ->
@@ -386,7 +390,7 @@ constructor(
                 // The toggle state will be managed by the UI based on actual permission
             }
         }
-        
+
         showNotifications.value = notificationsShow
 
         viewModelScope.launch {
@@ -415,15 +419,21 @@ constructor(
                 // For Android 13+, let the UI handle the permission request
             }
         }
-        
+
         dailyReminder.value = dialyRem
 
         viewModelScope.launch {
             sharedPrefs.putBoolean(SharedPrefs.GET_DIALY_REMINDER, dialyRem)
             // Send broadcast to update daily reminder
-            val intent = Intent("com.ivy.wallet.DAILY_REMINDER_CHANGED")
+            val intent = Intent("com.ivy.wallet.DAILY_REMINDER_CHANGED").setPackage(context.packageName)
             context.sendBroadcast(intent)
         }
+    }
+
+    private fun setHideAccountsBalance(hide: Boolean) {
+        hideAccountsBalance.value = hide
+
+        viewModelScope.launch { sharedPrefs.putBoolean(SharedPrefs.HIDE_ACCOUNTS_BALANCE, hide) }
     }
 
     private fun setHideIncome(isHideIncome: Boolean) {
@@ -437,8 +447,8 @@ constructor(
 
         viewModelScope.launch {
             sharedPrefs.putBoolean(
-                    SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
-                    treatTransfersAsIncomeExpense.value
+                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
+                treatTransfersAsIncomeExpense.value
             )
         }
     }
@@ -460,7 +470,7 @@ constructor(
             sharedPrefs.putBoolean(SharedPrefs.SMS_MONITORING_ENABLED, enabled)
 
             // Send broadcast to notify SMS monitoring change
-            val intent = Intent("com.ivy.wallet.SMS_MONITORING_CHANGED")
+            val intent = Intent("com.ivy.wallet.SMS_MONITORING_CHANGED").setPackage(context.packageName)
             context.sendBroadcast(intent)
         }
     }
@@ -489,7 +499,7 @@ constructor(
     private fun onPermissionResult(granted: Boolean) {
         requestNotificationPermission.value = false
         showNotificationPermissionDialog.value = false
-        
+
         if (granted) {
             // Permission granted, we can now enable notifications
             // The user will need to try the toggle again, or we can auto-enable it
@@ -527,7 +537,7 @@ constructor(
                 data = Uri.fromParts("package", context.packageName, null)
             }
         }
-        
+
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
         context.startActivity(intent)
     }

@@ -18,22 +18,24 @@ fun rememberSmsPermissionManager(
     onPermissionResult: (Boolean) -> Unit = {}
 ): SmsPermissionManager {
     val context = LocalContext.current
-    
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         val allGranted = permissions.values.all { it }
         onPermissionResult(allGranted)
     }
-    
+
     return remember {
         SmsPermissionManager(
             context = context,
-            requestPermissions = { 
-                permissionLauncher.launch(arrayOf(
-                    Manifest.permission.READ_SMS,
-                    Manifest.permission.RECEIVE_SMS
-                ))
+            requestPermissions = {
+                permissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.READ_SMS,
+                        Manifest.permission.RECEIVE_SMS
+                    )
+                )
             }
         )
     }
@@ -43,7 +45,7 @@ class SmsPermissionManager(
     private val context: Context,
     private val requestPermissions: () -> Unit
 ) {
-    
+
     /**
      * Check if SMS permissions are granted
      */
@@ -52,12 +54,12 @@ class SmsPermissionManager(
             context,
             Manifest.permission.READ_SMS
         ) == PackageManager.PERMISSION_GRANTED &&
-        ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.RECEIVE_SMS
-        ) == PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECEIVE_SMS
+            ) == PackageManager.PERMISSION_GRANTED
     }
-    
+
     /**
      * Request SMS permissions
      */
@@ -69,7 +71,7 @@ class SmsPermissionManager(
             false // Permissions already granted
         }
     }
-    
+
     /**
      * Get required SMS permissions
      */

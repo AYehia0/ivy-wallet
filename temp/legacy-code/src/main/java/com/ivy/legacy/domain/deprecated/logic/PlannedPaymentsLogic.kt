@@ -17,7 +17,12 @@ import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.datamodel.temp.toDomain
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
+import com.ivy.legacy.ui.component.transaction.SettlePlannedForm
+import com.ivy.legacy.ui.component.transaction.SettlePlannedModalData
+import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.ioThread
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.currency.sumByDoublePlannedInBaseCurrency
 import javax.inject.Inject
@@ -36,6 +41,7 @@ class PlannedPaymentsLogic @Inject constructor(
 ) {
     companion object {
         private const val AVG_DAYS_IN_MONTH = 30.436875
+        private const val RATE_DECIMALS = 4
     }
 
     suspend fun plannedPaymentsAmountFor(range: com.ivy.legacy.data.model.FromToTimeRange): Double {
@@ -155,6 +161,68 @@ class PlannedPaymentsLogic @Inject constructor(
 
             null -> amountBaseCurrency
         }
+    }
+
+    /**
+     * What the Get / Pay modal needs for a planned payment: the accounts it can go into and
+     * today's rates from its currency to theirs.
+     */
+    suspend fun settleModalData(
+        transaction: Transaction,
+        accounts: List<Account>,
+    ): SettlePlannedModalData = ioThread {
+        val baseCurrency = settingsDao.findFirst().currency
+        // Its own account first: the usual choice
+        val choices = accounts.filter { !it.isGold }.sortedByDescending { it.id == transaction.accountId }
+        val currency = choices.firstOrNull { it.id == transaction.accountId }?.currency
+            ?: accountDao.findById(transaction.accountId)?.currency
+            ?: baseCurrency
+        val rates = choices.map { it.currency ?: baseCurrency }.distinct().associateWith { to ->
+            exchangeRatesLogic.convertAmount(
+                baseCurrency = baseCurrency,
+                amount = 1.0,
+                fromCurrency = currency,
+                toCurrency = to,
+            )
+        }
+        SettlePlannedModalData(
+            transaction = transaction,
+            currency = currency,
+            accounts = choices.toImmutableList(),
+            rates = rates.toImmutableMap(),
+            baseCurrency = baseCurrency,
+        )
+    }
+
+    /**
+     * Gets (or pays) a planned payment in the chosen account, converted to its currency: e.g. a
+     * salary planned in USD that the bank pays in EGP. No in-between account or transfer.
+     */
+    suspend fun settleInto(
+        form: SettlePlannedForm,
+        onUpdateUI: suspend (paidTransaction: Transaction) -> Unit,
+    ) {
+        val converted = form.plannedCurrency != form.accountCurrency
+        val note = if (converted) {
+            val rate = form.amount / form.plannedAmount
+            "${form.plannedAmount.format(form.plannedCurrency)} ${form.plannedCurrency} " +
+                "at 1 ${form.plannedCurrency} = ${rate.format(RATE_DECIMALS)} ${form.accountCurrency}"
+        } else {
+            null
+        }
+        val description = listOfNotNull(form.transaction.description?.takeIf { it.isNotBlank() }, note)
+            .joinToString("\n")
+            .ifBlank { null }
+        payOrGetLegacy(
+            transaction = form.transaction.copy(
+                accountId = form.account.value,
+                amount = form.amount.toBigDecimal(),
+                toAmount = form.amount.toBigDecimal(),
+                description = description,
+            ),
+            skipTransaction = false,
+            onUpdateUI = onUpdateUI,
+        )
     }
 
     @Deprecated("Uses legacy Transaction")

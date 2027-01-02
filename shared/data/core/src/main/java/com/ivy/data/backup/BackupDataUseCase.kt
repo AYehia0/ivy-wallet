@@ -18,6 +18,7 @@ import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.read.TagAssociationDao
 import com.ivy.data.db.dao.read.TagDao
+import com.ivy.data.db.dao.read.GoldDao
 import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.db.dao.write.WriteBudgetDao
 import com.ivy.data.db.dao.write.WriteCategoryDao
@@ -27,6 +28,7 @@ import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.db.dao.write.WriteTagAssociationDao
 import com.ivy.data.db.dao.write.WriteTagDao
+import com.ivy.data.db.dao.write.WriteGoldDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.file.FileSystem
 import com.ivy.data.repository.AccountRepository
@@ -72,7 +74,9 @@ class BackupDataUseCase @Inject constructor(
     private val tagsReader: TagDao,
     private val tagAssociationReader: TagAssociationDao,
     private val tagsWriter: WriteTagDao,
-    private val tagAssociationWriter: WriteTagAssociationDao
+    private val tagAssociationWriter: WriteTagAssociationDao,
+    private val goldReader: GoldDao,
+    private val goldWriter: WriteGoldDao,
 ) {
     suspend fun exportToFile(
         zipFileUri: Uri
@@ -108,6 +112,10 @@ class BackupDataUseCase @Inject constructor(
             val sharedPrefs = async { getSharedPrefsData() }
             val tags = async { tagsReader.findAll() }
             val tagAssociations = async { tagAssociationReader.findAll() }
+            val goldPurchases = async { goldReader.findAllPurchases() }
+            val goldPrices = async { goldReader.findAllPrices() }
+            val goldPriceOverrides = async { goldReader.findAllOverrides() }
+            val goldSales = async { goldReader.findAllSales() }
 
             val completeData = IvyWalletCompleteData(
                 accounts = accounts.await(),
@@ -120,7 +128,11 @@ class BackupDataUseCase @Inject constructor(
                 transactions = transactions.await(),
                 sharedPrefs = sharedPrefs.await(),
                 tags = tags.await(),
-                tagAssociations = tagAssociations.await()
+                tagAssociations = tagAssociations.await(),
+                goldPurchases = goldPurchases.await(),
+                goldPrices = goldPrices.await(),
+                goldPriceOverrides = goldPriceOverrides.await(),
+                goldSales = goldSales.await(),
             )
 
             json.encodeToString(completeData)
@@ -280,6 +292,12 @@ class BackupDataUseCase @Inject constructor(
 
             val tags = async { tagsWriter.save(completeData.tags) }
             val tagAssociations = async { tagAssociationWriter.save(completeData.tagAssociations) }
+            val gold = async {
+                goldWriter.savePurchases(completeData.goldPurchases)
+                goldWriter.savePrices(completeData.goldPrices)
+                goldWriter.saveOverrides(completeData.goldPriceOverrides)
+                goldWriter.saveSales(completeData.goldSales)
+            }
 
             val plannedPayments =
                 async { plannedPaymentRuleWriter.saveMany(completeData.plannedPaymentRules) }
@@ -320,6 +338,7 @@ class BackupDataUseCase @Inject constructor(
             settings.await()
             tags.await()
             tagAssociations.await()
+            gold.await()
 
             onProgress(0.9)
         }

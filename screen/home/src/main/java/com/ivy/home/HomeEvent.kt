@@ -3,6 +3,7 @@ package com.ivy.home
 import com.ivy.base.legacy.Transaction
 import com.ivy.home.customerjourney.CustomerJourneyCardModel
 import com.ivy.legacy.data.model.TimePeriod
+import com.ivy.legacy.ui.component.transaction.SettlePlannedForm
 
 sealed interface HomeEvent {
     data class SetUpcomingExpanded(val expanded: Boolean) : HomeEvent
@@ -22,6 +23,8 @@ sealed interface HomeEvent {
     data class SetPeriod(val period: TimePeriod) : HomeEvent
 
     data class PayOrGetPlanned(val transaction: Transaction) : HomeEvent
+    data class SettlePlanned(val form: SettlePlannedForm) : HomeEvent
+    data object DismissSettlePlanned : HomeEvent
     data class SkipPlanned(val transaction: Transaction) : HomeEvent
     data class SkipAllPlanned(val transactions: List<Transaction>) : HomeEvent
 

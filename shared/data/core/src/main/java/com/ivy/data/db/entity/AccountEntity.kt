@@ -36,5 +36,9 @@ data class AccountEntity(
     @PrimaryKey
     @SerialName("id")
     @Serializable(with = KSerializerUUID::class)
-    val id: UUID = UUID.randomUUID()
+    val id: UUID = UUID.randomUUID(),
+
+    /** `null` for regular accounts, see [com.ivy.data.model.AccountType]. */
+    @SerialName("type")
+    val type: String? = null,
 )

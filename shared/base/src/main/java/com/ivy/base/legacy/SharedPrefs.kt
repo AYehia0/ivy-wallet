@@ -25,8 +25,9 @@ class SharedPrefs @Inject constructor(
         const val HIDE_CURRENT_BALANCE = "hide_current_balance"
         const val GET_DIALY_REMINDER = "get_daily_reminder"
         const val HIDE_INCOME = "hide_income"
+        const val HIDE_ACCOUNTS_BALANCE = "hide_accounts_balance"
         const val TRANSFERS_AS_INCOME_EXPENSE = "transfers_as_inc_exp"
-        
+
         // SMS Monitoring Settings
         const val SMS_MONITORING_ENABLED = "sms_monitoring_enabled"
         const val SMS_AUTO_ADD_ENABLED = "sms_auto_add_enabled"

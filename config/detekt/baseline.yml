@@ -240,6 +240,8 @@
     <ID>ClassNaming:Migration123to124_LoanIncludeDateTime.kt$Migration123to124_LoanIncludeDateTime : Migration</ID>
     <ID>ClassNaming:Migration124to125_LoanEditDateTime.kt$Migration124to125_LoanEditDateTime : Migration</ID>
     <ID>ClassNaming:Migration129to130_LoanIncludeNote.kt$Migration129to130_LoanIncludeNote : Migration</ID>
+    <ID>ComplexCondition:BankSmsParser.kt$BankSmsParser$(englishEntityExtractor != null &amp;&amp; isEnglishModelDownloaded) || (arabicEntityExtractor != null &amp;&amp; isArabicModelDownloaded)</ID>
+    <ID>ComplexCondition:BankSmsParser.kt$BankSmsParser$(englishReady || englishFailed) &amp;&amp; (arabicReady || arabicFailed)</ID>
     <ID>ComplexCondition:EditTransactionViewModel.kt$EditTransactionViewModel$customExchangeRateState.value.showCard &amp;&amp; toAccCurrencyCode == customExchangeRateState.value.toCurrencyCode &amp;&amp; fromAccCurrencyCode == customExchangeRateState.value.fromCurrencyCode &amp;&amp; !resetRate</ID>
     <ID>ComplexCondition:Transactions.kt$(upcoming == null || upcoming.trns.isEmpty()) &amp;&amp; (overdue == null || overdue.trns.isEmpty()) &amp;&amp; history.isEmpty()</ID>
     <ID>ComposableNaming:Compose.kt$onEvent</ID>
@@ -332,6 +334,7 @@
     <ID>ConstructorParameterNaming:LoanTransactionsLogic.kt$LoanTransactionsLogic$val Loan: LTLoanMapper</ID>
     <ID>ConstructorParameterNaming:LoanTransactionsLogic.kt$LoanTransactionsLogic$val LoanRecord: LTLoanRecordMapper</ID>
     <ID>ConstructorParameterNaming:ReorderModal.kt$Adapter$private val ItemContent: @Composable RowScope.(Int, Any) -&gt; Unit</ID>
+    <ID>CyclomaticComplexMethod:BankSmsParser.kt$BankSmsParser$fun parseWithMLKitAsync(sender: String, message: String, callback: (BankTransaction?) -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:CSVViewModel.kt$CSVViewModel$private suspend fun handleEvent(event: CSVEvent)</ID>
     <ID>CyclomaticComplexMethod:EditPlannedViewModel.kt$EditPlannedViewModel$override fun onEvent(event: EditPlannedScreenEvent)</ID>
     <ID>CyclomaticComplexMethod:EditTransactionScreen.kt$@ExperimentalFoundationApi @Composable private fun BoxWithConstraintsScope.UI( screen: EditTransactionScreen, transactionType: TransactionType, baseCurrency: String, initialTitle: String?, titleSuggestions: ImmutableSet&lt;String&gt;, description: String?, category: Category?, dateTime: LocalDateTime?, account: Account?, toAccount: Account?, dueDate: LocalDateTime?, amount: Double, customExchangeRateState: CustomExchangeRateState, categories: ImmutableList&lt;Category&gt;, accounts: ImmutableList&lt;Account&gt;, onTitleChanged: (String?) -&gt; Unit, onDescriptionChanged: (String?) -&gt; Unit, onAmountChanged: (Double) -&gt; Unit, onCategoryChanged: (Category?) -&gt; Unit, onAccountChanged: (Account) -&gt; Unit, onToAccountChanged: (Account) -&gt; Unit, onDueDateChanged: (LocalDateTime?) -&gt; Unit, onSetDate: (LocalDate) -&gt; Unit, onSetTime: (LocalTime) -&gt; Unit, onSetTransactionType: (TransactionType) -&gt; Unit, onCreateCategory: (CreateCategoryData) -&gt; Unit, onEditCategory: (Category) -&gt; Unit, onPayPlannedPayment: () -&gt; Unit, onSave: (closeScreen: Boolean) -&gt; Unit, onSetHasChanges: (hasChanges: Boolean) -&gt; Unit, onDelete: () -&gt; Unit, onCreateAccount: (CreateAccountData) -&gt; Unit, onExchangeRateChanged: (Double?) -&gt; Unit = { }, loanData: EditTransactionDisplayLoan = EditTransactionDisplayLoan(), backgroundProcessing: Boolean = false, hasChanges: Boolean = false, )</ID>
@@ -340,6 +343,7 @@
     <ID>CyclomaticComplexMethod:LoanModal.kt$@Deprecated("Old design system. Use `:ivy-design` and Material3") @Composable fun BoxWithConstraintsScope.LoanModal( accounts: List&lt;Account&gt; = emptyList(), onCreateAccount: (CreateAccountData) -&gt; Unit = {}, modal: LoanModalData?, onCreateLoan: (CreateLoanData) -&gt; Unit, onEditLoan: (Loan, Boolean) -&gt; Unit, onPerformCalculations: () -&gt; Unit = {}, dismiss: () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:LoanRecordModal.kt$@Deprecated("Old design system. Use `:ivy-design` and Material3") @Composable fun BoxWithConstraintsScope.LoanRecordModal( modal: LoanRecordModalData?, accounts: List&lt;Account&gt; = emptyList(), onCreateAccount: (CreateAccountData) -&gt; Unit = {}, onCreate: (CreateLoanRecordData) -&gt; Unit, onEdit: (EditLoanRecordData) -&gt; Unit, onDelete: (LoanRecord) -&gt; Unit, dismiss: () -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:ReportViewModel.kt$ReportViewModel$private suspend fun filterTransactions( baseCurrency: String, accounts: List&lt;Account&gt;, filter: ReportFilter, ): ImmutableList&lt;Transaction&gt;</ID>
+    <ID>CyclomaticComplexMethod:SettingsViewModel.kt$SettingsViewModel$override fun onEvent(event: SettingsEvent)</ID>
     <ID>DataClassDefaultValues:Account.kt$Account$val currency: String? = null</ID>
     <ID>DataClassDefaultValues:Account.kt$Account$val icon: String? = null</ID>
     <ID>DataClassDefaultValues:Account.kt$Account$val id: UUID = UUID.randomUUID()</ID>
@@ -2576,6 +2580,7 @@
     <ID>InvalidPackageDeclaration:WrapContentRow.kt$package com.ivy.wallet.ui.theme.components</ID>
     <ID>LargeClass:TransactionsViewModel.kt$TransactionsViewModel : ComposeViewModel</ID>
     <ID>LongMethod:AccountModal.kt$@Deprecated("Old design system. Use `:ivy-design` and Material3") @Composable fun BoxWithConstraintsScope.AccountModal( modal: AccountModalData?, onCreateAccount: (CreateAccountData) -&gt; Unit, onEditAccount: (Account, balance: Double) -&gt; Unit, dismiss: () -&gt; Unit, )</ID>
+    <ID>LongMethod:BankSmsParser.kt$BankSmsParser$fun parseWithMLKitAsync(sender: String, message: String, callback: (BankTransaction?) -&gt; Unit)</ID>
     <ID>LongMethod:ChooseIconModal.kt$fun ivyIcons(): List&lt;Any&gt;</ID>
     <ID>LongMethod:EditPlannedScreen.kt$@ExperimentalFoundationApi @Composable private fun BoxWithConstraintsScope.UI( screen: EditPlannedScreen, state: EditPlannedScreenState, onEvent: (EditPlannedScreenEvent) -&gt; Unit )</ID>
     <ID>LongMethod:EditTransactionScreen.kt$@ExperimentalFoundationApi @Composable private fun BoxWithConstraintsScope.UI( screen: EditTransactionScreen, transactionType: TransactionType, baseCurrency: String, initialTitle: String?, titleSuggestions: ImmutableSet&lt;String&gt;, description: String?, category: Category?, dateTime: LocalDateTime?, account: Account?, toAccount: Account?, dueDate: LocalDateTime?, amount: Double, customExchangeRateState: CustomExchangeRateState, categories: ImmutableList&lt;Category&gt;, accounts: ImmutableList&lt;Account&gt;, onTitleChanged: (String?) -&gt; Unit, onDescriptionChanged: (String?) -&gt; Unit, onAmountChanged: (Double) -&gt; Unit, onCategoryChanged: (Category?) -&gt; Unit, onAccountChanged: (Account) -&gt; Unit, onToAccountChanged: (Account) -&gt; Unit, onDueDateChanged: (LocalDateTime?) -&gt; Unit, onSetDate: (LocalDate) -&gt; Unit, onSetTime: (LocalTime) -&gt; Unit, onSetTransactionType: (TransactionType) -&gt; Unit, onCreateCategory: (CreateCategoryData) -&gt; Unit, onEditCategory: (Category) -&gt; Unit, onPayPlannedPayment: () -&gt; Unit, onSave: (closeScreen: Boolean) -&gt; Unit, onSetHasChanges: (hasChanges: Boolean) -&gt; Unit, onDelete: () -&gt; Unit, onCreateAccount: (CreateAccountData) -&gt; Unit, onExchangeRateChanged: (Double?) -&gt; Unit = { }, loanData: EditTransactionDisplayLoan = EditTransactionDisplayLoan(), backgroundProcessing: Boolean = false, hasChanges: Boolean = false, )</ID>
@@ -2608,6 +2613,15 @@
     <ID>MagicNumber:BackupDataUseCase.kt$BackupDataUseCase$0.9</ID>
     <ID>MagicNumber:BalanceScreen.kt$200f</ID>
     <ID>MagicNumber:BalanceScreen.kt$45f</ID>
+    <ID>MagicNumber:BankSmsParser.kt$BankSmsParser$0.05f</ID>
+    <ID>MagicNumber:BankSmsParser.kt$BankSmsParser$0.1f</ID>
+    <ID>MagicNumber:BankSmsParser.kt$BankSmsParser$0.2f</ID>
+    <ID>MagicNumber:BankSmsParser.kt$BankSmsParser$0.3f</ID>
+    <ID>MagicNumber:BankSmsParser.kt$BankSmsParser$0.5f</ID>
+    <ID>MagicNumber:BankSmsParser.kt$BankSmsParser$100.0</ID>
+    <ID>MagicNumber:BankSmsParser.kt$BankSmsParser$100</ID>
+    <ID>MagicNumber:BankSmsParser.kt$BankSmsParser$4</ID>
+    <ID>MagicNumber:BankSmsParser.kt$BankSmsParser$50</ID>
     <ID>MagicNumber:BudgetBattery.kt$0.30</ID>
     <ID>MagicNumber:BudgetBattery.kt$0.50</ID>
     <ID>MagicNumber:BudgetBattery.kt$0.75</ID>
@@ -2622,8 +2636,8 @@
     <ID>MagicNumber:CSVViewModel.kt$CSVViewModel$3</ID>
     <ID>MagicNumber:ChooseIconModal.kt$5</ID>
     <ID>MagicNumber:ChoosePeriodModal.kt$200</ID>
-    <ID>MagicNumber:ChoosePeriodModal.kt$3</ID>
     <ID>MagicNumber:ChoosePeriodModal.kt$35</ID>
+    <ID>MagicNumber:ChoosePeriodModal.kt$3</ID>
     <ID>MagicNumber:Colors.kt$0.1f</ID>
     <ID>MagicNumber:Colors.kt$0.4f</ID>
     <ID>MagicNumber:Colors.kt$0.5</ID>
@@ -2723,10 +2737,10 @@
     <ID>MagicNumber:Migration122to123_ExchangeRates.kt$Migration122to123_ExchangeRates$123</ID>
     <ID>MagicNumber:Migration123to124_LoanIncludeDateTime.kt$Migration123to124_LoanIncludeDateTime$123</ID>
     <ID>MagicNumber:Migration123to124_LoanIncludeDateTime.kt$Migration123to124_LoanIncludeDateTime$124</ID>
-    <ID>MagicNumber:Migration129to130_LoanIncludeNote.kt$Migration129to130_LoanIncludeNote$129</ID>
-    <ID>MagicNumber:Migration129to130_LoanIncludeNote.kt$Migration129to130_LoanIncludeNote$130</ID>
     <ID>MagicNumber:Migration124to125_LoanEditDateTime.kt$Migration124to125_LoanEditDateTime$124</ID>
     <ID>MagicNumber:Migration124to125_LoanEditDateTime.kt$Migration124to125_LoanEditDateTime$125</ID>
+    <ID>MagicNumber:Migration129to130_LoanIncludeNote.kt$Migration129to130_LoanIncludeNote$129</ID>
+    <ID>MagicNumber:Migration129to130_LoanIncludeNote.kt$Migration129to130_LoanIncludeNote$130</ID>
     <ID>MagicNumber:MigrationsManager.kt$MigrationsManager$2_000L</ID>
     <ID>MagicNumber:Month.kt$Month.Companion$10</ID>
     <ID>MagicNumber:Month.kt$Month.Companion$11</ID>
@@ -2756,15 +2770,15 @@
     <ID>MagicNumber:ParseFields.kt$0.001</ID>
     <ID>MagicNumber:ParseFields.kt$0.01</ID>
     <ID>MagicNumber:ParseFields.kt$0.1</ID>
-    <ID>MagicNumber:ParseFields.kt$10</ID>
     <ID>MagicNumber:ParseFields.kt$10.0</ID>
-    <ID>MagicNumber:ParseFields.kt$100</ID>
     <ID>MagicNumber:ParseFields.kt$100.0</ID>
-    <ID>MagicNumber:ParseFields.kt$10_000</ID>
+    <ID>MagicNumber:ParseFields.kt$100</ID>
+    <ID>MagicNumber:ParseFields.kt$10</ID>
     <ID>MagicNumber:ParseFields.kt$10_000.0</ID>
-    <ID>MagicNumber:ParseFields.kt$1_000</ID>
+    <ID>MagicNumber:ParseFields.kt$10_000</ID>
     <ID>MagicNumber:ParseFields.kt$1_000.0</ID>
     <ID>MagicNumber:ParseFields.kt$1_0000</ID>
+    <ID>MagicNumber:ParseFields.kt$1_000</ID>
     <ID>MagicNumber:PeriodSelector.kt$180f</ID>
     <ID>MagicNumber:PieChart.kt$PieChartView$360</ID>
     <ID>MagicNumber:PieChart.kt$PieChartView$90.0</ID>
@@ -2780,6 +2794,7 @@
     <ID>MagicNumber:RecurringRuleModal.kt$200</ID>
     <ID>MagicNumber:ReportScreen.kt$1000f</ID>
     <ID>MagicNumber:RootViewModel.kt$RootViewModel$1000</ID>
+    <ID>MagicNumber:SmsReceiver.kt$SmsReceiver$0.7f</ID>
     <ID>MagicNumber:SortOrder.kt$SortOrder.ALPHABETICAL$3</ID>
     <ID>MagicNumber:TransactionCard.kt$5</ID>
     <ID>MagicNumber:TransactionReminderLogic.kt$TransactionReminderLogic$20</ID>
@@ -3138,6 +3153,13 @@
     <ID>MaxLineLength:ApiDependenciesMetadataConfigurationAccessors.kt$fun</ID>
     <ID>MaxLineLength:ApiElementsConfigurationAccessors.kt$fun</ID>
     <ID>MaxLineLength:ArchivesConfigurationAccessors.kt$fun</ID>
+    <ID>MaxLineLength:BankSmsParser.kt$BankSmsParser$" Money - Integer: ${entity.integerPart}, Fractional: ${entity.fractionalPart}, Currency: ${entity.unnormalizedCurrency}"</ID>
+    <ID>MaxLineLength:BankSmsParser.kt$BankSmsParser$"[A-Z]{3}|[\\$€£¥₹]|ج\\.م|ر\\.س|د\\.إ|جنيه|جنيها|جنيهات|درهم|دراهم|ريال|ريالات|دينار|دنانير|دولار|دولارات|جم"</ID>
+    <ID>MaxLineLength:BankSmsParser.kt$BankSmsParser$"💰 ML Kit (original) found money: $originalAmount $originalCurrency"</ID>
+    <ID>MaxLineLength:BankSmsParser.kt$BankSmsParser$val confidence = calculateConfidence(message, originalAmount!!, currency, transactionType) + 0.1f</ID>
+    <ID>MaxLineLength:BankSmsParser.kt$BankSmsParser$val currency = originalCurrency?.let { currencyMap[it] } ?: originalCurrency ?: guessCurrencyFromContext(message)</ID>
+    <ID>MaxLineLength:BankSmsParser.kt$BankSmsParser$val fractionalPart = it.fractionalPart.toDouble() / 100.0 // Convert cents to decimal</ID>
+    <ID>MaxLineLength:BankTransactionNotificationService.kt$BankTransactionNotificationService$val</ID>
     <ID>MaxLineLength:CompileClasspathConfigurationAccessors.kt$fun</ID>
     <ID>MaxLineLength:CompileOnlyConfigurationAccessors.kt$fun</ID>
     <ID>MaxLineLength:CompileOnlyDependenciesMetadataConfigurationAccessors.kt$fun</ID>
@@ -3713,6 +3735,8 @@
     <ID>MaximumLineLength:ApiDependenciesMetadataConfigurationAccessors.kt$fun</ID>
     <ID>MaximumLineLength:ApiElementsConfigurationAccessors.kt$fun</ID>
     <ID>MaximumLineLength:ArchivesConfigurationAccessors.kt$fun</ID>
+    <ID>MaximumLineLength:BankSmsParser.kt$BankSmsParser$ </ID>
+    <ID>MaximumLineLength:BankTransactionNotificationService.kt$BankTransactionNotificationService$ </ID>
     <ID>MaximumLineLength:CompileClasspathConfigurationAccessors.kt$fun</ID>
     <ID>MaximumLineLength:CompileOnlyConfigurationAccessors.kt$fun</ID>
     <ID>MaximumLineLength:CompileOnlyDependenciesMetadataConfigurationAccessors.kt$ </ID>
@@ -10134,6 +10158,7 @@
     <ID>ReturnCount:LoanRecordCreator.kt$LoanRecordCreator$suspend fun create( loanId: UUID, data: CreateLoanRecordData, onRefreshUI: suspend (LoanRecord) -&gt; Unit ): UUID?</ID>
     <ID>ReturnCount:PlannedPaymentsLogic.kt$PlannedPaymentsLogic$private suspend fun amountForMonthInBaseCurrency( plannedPayment: PlannedPaymentRule, baseCurrency: String, accounts: List&lt;Account&gt; ): Double</ID>
     <ID>ReturnCount:ReportFilter.kt$ReportFilter$fun validate(): Boolean</ID>
+    <ID>ReturnCount:RootViewModel.kt$RootViewModel$@Suppress("SwallowedException") private fun handleSpecialStart(intent: Intent): Boolean</ID>
     <ID>ReturnCount:SyncExchangeRatesAct.kt$SyncExchangeRatesAct$private suspend fun sync(baseCurrency: String)</ID>
     <ID>SpreadOperator:UiText.kt$UiText$(resId, *args)</ID>
     <ID>TopLevelPropertyNaming:Accessors11xxvwy0y6zsdmgi5tg7sgrcq.kt$/** * Provides the existing [androidTestAnnotationProcessor][org.gradle.api.artifacts.Configuration] element. */ internal val org.gradle.api.NamedDomainObjectContainer&lt;org.gradle.api.artifacts.Configuration&gt;.`androidTestAnnotationProcessor`: NamedDomainObjectProvider&lt;org.gradle.api.artifacts.Configuration&gt; get() = named&lt;org.gradle.api.artifacts.Configuration&gt;("androidTestAnnotationProcessor")</ID>
@@ -10615,6 +10640,8 @@
     <ID>UnstableCollections:Utils.kt$List&lt;Category&gt;</ID>
     <ID>UnstableCollections:WrapContentRow.kt$List&lt;T&gt;</ID>
     <ID>UnusedParameter:BalanceScreen.kt$screen: BalanceScreen</ID>
+    <ID>UnusedParameter:BankSmsParser.kt$BankSmsParser$message: String</ID>
+    <ID>UnusedParameter:BankSmsParser.kt$BankSmsParser$sender: String</ID>
     <ID>UnusedParameter:BudgetScreen.kt$screen: BudgetScreen</ID>
     <ID>UnusedParameter:CategoriesScreen.kt$onLongClick: () -&gt; Unit</ID>
     <ID>UnusedParameter:CategoriesScreen.kt$screen: CategoriesScreen</ID>

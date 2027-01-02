@@ -1,5 +1,6 @@
 package com.ivy.home
 
+import com.ivy.legacy.ui.component.transaction.SettlePlannedModal
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -277,6 +278,12 @@ fun BoxWithConstraintsScope.HomeUi(
         onEvent(HomeEvent.SkipAllPlanned(uiState.overdue.trns))
         skipAllModalVisible = false
     }
+
+    SettlePlannedModal(
+        modal = uiState.settlePlanned,
+        onSettle = { onEvent(HomeEvent.SettlePlanned(it)) },
+        dismiss = { onEvent(HomeEvent.DismissSettlePlanned) },
+    )
 }
 
 @Suppress("LongParameterList")
@@ -390,7 +397,8 @@ fun HomeLazyColumn(
             ),
             shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
             onSkipTransaction = onSkipTransaction,
-            onSkipAllTransactions = onSkipAllTransactions
+            onSkipAllTransactions = onSkipAllTransactions,
+            hideAmounts = hideBalance,
         )
     }
 }
@@ -432,7 +440,8 @@ private fun BoxWithConstraintsScope.PreviewHomeTab(isDark: Boolean = false) {
                 hideBalance = false,
                 hideIncome = false,
                 expanded = false,
-                shouldShowAccountSpecificColorInTransactions = false
+                shouldShowAccountSpecificColorInTransactions = false,
+                settlePlanned = null,
             ),
             onEvent = {}
         )

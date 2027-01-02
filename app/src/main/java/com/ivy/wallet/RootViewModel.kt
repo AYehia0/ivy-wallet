@@ -112,7 +112,7 @@ class RootViewModel @Inject constructor(
             val bankDescription = intent.getStringExtra("bank_transaction_description")
             val bankName = intent.getStringExtra("bank_transaction_bank")
             val merchant = intent.getStringExtra("bank_transaction_merchant")
-            
+
             // Store bank transaction data in SharedPrefs for the EditTransaction screen
             if (bankAmount > 0.0) {
                 sharedPrefs.putDouble("pending_bank_amount", bankAmount)
@@ -126,7 +126,7 @@ class RootViewModel @Inject constructor(
             if (!merchant.isNullOrEmpty()) {
                 sharedPrefs.putString("pending_bank_merchant", merchant)
             }
-            
+
             nav.navigateTo(
                 EditTransactionScreen(
                     initialTransactionId = null,
@@ -135,7 +135,7 @@ class RootViewModel @Inject constructor(
             )
             return true
         }
-        
+
         // Handle quick add transaction (future feature)
         if (intent.getBooleanExtra("quick_add_transaction", false)) {
             // TODO: Implement quick add functionality

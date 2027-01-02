@@ -4,6 +4,10 @@ import androidx.annotation.Keep
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.BudgetEntity
 import com.ivy.data.db.entity.CategoryEntity
+import com.ivy.data.db.entity.GoldPriceEntity
+import com.ivy.data.db.entity.GoldPriceOverrideEntity
+import com.ivy.data.db.entity.GoldPurchaseEntity
+import com.ivy.data.db.entity.GoldSaleEntity
 import com.ivy.data.db.entity.LoanEntity
 import com.ivy.data.db.entity.LoanRecordEntity
 import com.ivy.data.db.entity.PlannedPaymentRuleEntity
@@ -39,5 +43,13 @@ data class IvyWalletCompleteData(
     @SerialName("tags")
     val tags: List<TagEntity> = emptyList(),
     @SerialName("tagAssociations")
-    val tagAssociations: List<TagAssociationEntity> = emptyList()
+    val tagAssociations: List<TagAssociationEntity> = emptyList(),
+    @SerialName("goldPurchases")
+    val goldPurchases: List<GoldPurchaseEntity> = emptyList(),
+    @SerialName("goldPrices")
+    val goldPrices: List<GoldPriceEntity> = emptyList(),
+    @SerialName("goldPriceOverrides")
+    val goldPriceOverrides: List<GoldPriceOverrideEntity> = emptyList(),
+    @SerialName("goldSales")
+    val goldSales: List<GoldSaleEntity> = emptyList(),
 )

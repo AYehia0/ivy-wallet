@@ -55,7 +55,8 @@ fun LazyListScope.transactions(
     setUpcomingExpanded: (Boolean) -> Unit,
     setOverdueExpanded: (Boolean) -> Unit,
     onSkipTransaction: (Transaction) -> Unit = {},
-    onSkipAllTransactions: (List<Transaction>) -> Unit = {}
+    onSkipAllTransactions: (List<Transaction>) -> Unit = {},
+    hideAmounts: Boolean = false,
 ) {
     upcomingSection(
         baseData = baseData,
@@ -63,7 +64,8 @@ fun LazyListScope.transactions(
         shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
         onPayOrGet = onPayOrGet,
         onSkipTransaction = onSkipTransaction,
-        setExpanded = setUpcomingExpanded
+        setExpanded = setUpcomingExpanded,
+        hideAmounts = hideAmounts,
     )
 
     overdueSection(
@@ -74,7 +76,8 @@ fun LazyListScope.transactions(
         onSkipTransaction = onSkipTransaction,
         onSkipAllTransactions = onSkipAllTransactions,
         shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
-        setExpanded = setOverdueExpanded
+        setExpanded = setOverdueExpanded,
+        hideAmounts = hideAmounts,
     )
 
     historySection(
@@ -83,7 +86,8 @@ fun LazyListScope.transactions(
         history = history,
         shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
         dateDividerMarginTop = dateDividerMarginTop,
-        onPayOrGet = onPayOrGet
+        onPayOrGet = onPayOrGet,
+        hideAmounts = hideAmounts,
     )
 
     if (
@@ -114,7 +118,8 @@ private fun LazyListScope.upcomingSection(
     shouldShowAccountSpecificColorInTransactions: Boolean,
     onPayOrGet: (Transaction) -> Unit,
     onSkipTransaction: (Transaction) -> Unit,
-    setExpanded: (Boolean) -> Unit
+    setExpanded: (Boolean) -> Unit,
+    hideAmounts: Boolean,
 ) {
     if (upcoming == null) return // guard
 
@@ -129,7 +134,8 @@ private fun LazyListScope.upcomingSection(
                 titleColor = Orange,
                 baseCurrency = baseData.baseCurrency,
                 income = upcoming.stats.income.toDouble(),
-                expenses = upcoming.stats.expense.abs().toDouble()
+                expenses = upcoming.stats.expense.abs().toDouble(),
+                hideAmounts = hideAmounts,
             )
         }
 
@@ -140,7 +146,8 @@ private fun LazyListScope.upcomingSection(
                 transactions = upcoming.trns,
                 shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
                 onPayOrGet = onPayOrGet,
-                onSkipTransaction = onSkipTransaction
+                onSkipTransaction = onSkipTransaction,
+                hideAmounts = hideAmounts,
             )
         }
     }
@@ -154,7 +161,8 @@ private fun LazyListScope.overdueSection(
     onPayOrGet: (Transaction) -> Unit,
     onSkipTransaction: (Transaction) -> Unit,
     onSkipAllTransactions: (List<Transaction>) -> Unit,
-    setExpanded: (Boolean) -> Unit
+    setExpanded: (Boolean) -> Unit,
+    hideAmounts: Boolean,
 ) {
     if (overdue == null) return
 
@@ -169,7 +177,8 @@ private fun LazyListScope.overdueSection(
                 titleColor = Red,
                 baseCurrency = baseData.baseCurrency,
                 income = overdue.stats.income.toDouble(),
-                expenses = overdue.stats.expense.abs().toDouble()
+                expenses = overdue.stats.expense.abs().toDouble(),
+                hideAmounts = hideAmounts,
             )
         }
 
@@ -203,7 +212,8 @@ private fun LazyListScope.overdueSection(
                 transactions = overdue.trns,
                 shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
                 onPayOrGet = onPayOrGet,
-                onSkipTransaction = onSkipTransaction
+                onSkipTransaction = onSkipTransaction,
+                hideAmounts = hideAmounts,
             )
         }
     }
@@ -216,6 +226,7 @@ private fun LazyListScope.trnItems(
     shouldShowAccountSpecificColorInTransactions: Boolean,
     onPayOrGet: (Transaction) -> Unit,
     onSkipTransaction: (Transaction) -> Unit,
+    hideAmounts: Boolean,
 ) {
     items(
         items = transactions,
@@ -228,7 +239,8 @@ private fun LazyListScope.trnItems(
             transaction = it,
             shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
             onPayOrGet = onPayOrGet,
-            onSkipTransaction = onSkipTransaction
+            onSkipTransaction = onSkipTransaction,
+            hideAmount = hideAmounts,
         ) { trn ->
             onTransactionClick(
                 nav = nav,
@@ -245,7 +257,8 @@ private fun LazyListScope.historySection(
     shouldShowAccountSpecificColorInTransactions: Boolean,
     dateDividerMarginTop: Dp? = null,
 
-    onPayOrGet: (Transaction) -> Unit
+    onPayOrGet: (Transaction) -> Unit,
+    hideAmounts: Boolean,
 ) {
     if (history.isNotEmpty()) {
         items(
@@ -267,7 +280,8 @@ private fun LazyListScope.historySection(
 
                         transaction = it,
                         shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions,
-                        onPayOrGet = onPayOrGet
+                        onPayOrGet = onPayOrGet,
+                        hideAmount = hideAmounts,
                     ) { trn ->
                         onTransactionClick(
                             nav = nav,
@@ -283,7 +297,8 @@ private fun LazyListScope.historySection(
                             ?: if (it == history.firstOrNull()) 24.dp else 32.dp,
                         baseCurrency = baseData.baseCurrency,
                         income = it.income,
-                        expenses = it.expenses
+                        expenses = it.expenses,
+                        hideAmount = hideAmounts,
                     )
                 }
             }

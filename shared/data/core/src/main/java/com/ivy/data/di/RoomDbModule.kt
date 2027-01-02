@@ -12,6 +12,7 @@ import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.read.TagAssociationDao
 import com.ivy.data.db.dao.read.TagDao
+import com.ivy.data.db.dao.read.GoldDao
 import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.db.dao.read.UserDao
 import com.ivy.data.db.dao.write.WriteAccountDao
@@ -24,6 +25,7 @@ import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.db.dao.write.WriteTagAssociationDao
 import com.ivy.data.db.dao.write.WriteTagDao
+import com.ivy.data.db.dao.write.WriteGoldDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import dagger.Module
 import dagger.Provides
@@ -161,5 +163,15 @@ object RoomDbModule {
     @Provides
     fun provideWriteTagAssociationDao(db: IvyRoomDatabase): WriteTagAssociationDao {
         return db.writeTagAssociationDao
+    }
+
+    @Provides
+    fun provideGoldDao(db: IvyRoomDatabase): GoldDao {
+        return db.goldDao
+    }
+
+    @Provides
+    fun provideWriteGoldDao(db: IvyRoomDatabase): WriteGoldDao {
+        return db.writeGoldDao
     }
 }

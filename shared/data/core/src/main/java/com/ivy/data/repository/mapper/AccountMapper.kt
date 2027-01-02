@@ -6,6 +6,7 @@ import arrow.core.raise.ensure
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
+import com.ivy.data.model.AccountType
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
@@ -28,6 +29,7 @@ class AccountMapper @Inject constructor(
             icon = icon?.let(IconAsset::from)?.getOrNull(),
             includeInBalance = includeInBalance,
             orderNum = orderNum,
+            type = accountTypeFromEntity(type),
         )
     }
 
@@ -41,6 +43,20 @@ class AccountMapper @Inject constructor(
             includeInBalance = includeInBalance,
             id = id.value,
             isSynced = true, // TODO: Delete this
+            type = type.toEntityType(),
         )
     }
+}
+
+private const val AccountTypeGold = "GOLD"
+
+/** Regular accounts are stored as `null`, so existing rows and old backups stay valid. */
+fun AccountType.toEntityType(): String? = when (this) {
+    AccountType.Regular -> null
+    AccountType.Gold -> AccountTypeGold
+}
+
+fun accountTypeFromEntity(type: String?): AccountType = when (type) {
+    AccountTypeGold -> AccountType.Gold
+    else -> AccountType.Regular
 }

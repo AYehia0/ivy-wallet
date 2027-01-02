@@ -32,7 +32,7 @@ class SmsReceiver : BroadcastReceiver() {
         if (context == null || intent == null) {
             return
         }
-        
+
         val sharedPrefs = SharedPrefs(context)
         val isEnabled = isSmsMonitoringEnabled(sharedPrefs)
 
@@ -45,7 +45,6 @@ class SmsReceiver : BroadcastReceiver() {
 
             // Initialize ML Kit and process messages when ready
             BankSmsParser.initialize { success ->
-
                 for (message in messages) {
                     processSmsMessage(context, message)
                 }
@@ -53,14 +52,13 @@ class SmsReceiver : BroadcastReceiver() {
         } else {
             Log.d("IvyWallet_SmsReceiver", "❌ Not SMS_RECEIVED_ACTION: ${intent.action}")
         }
-        }
     }
 
     private fun processSmsMessage(context: Context, message: SmsMessage) {
         val sender = message.originatingAddress ?: return
         val messageBody = message.messageBody ?: return
         val sharedPrefs = SharedPrefs(context)
-        
+
         // Use ML Kit async parser for better accuracy
         BankSmsParser.parseWithMLKitAsync(sender, messageBody) { bankTransaction ->
             if (bankTransaction == null) {
@@ -71,11 +69,11 @@ class SmsReceiver : BroadcastReceiver() {
             if (bankTransaction.confidence < 0.7f) {
                 return@parseWithMLKitAsync
             }
-            
+
             // Show notification for detected transaction
             Log.d("IvyWallet_SmsReceiver", "🔔 Showing notification for transaction")
             BankTransactionNotificationService.showTransactionNotification(context, bankTransaction)
-            
+
             // Future: Check if auto-add is enabled
             if (getSmsAutoAddEnabled(sharedPrefs)) {
                 Log.d("IvyWallet_SmsReceiver", "🤖 Auto-add enabled (future feature)")

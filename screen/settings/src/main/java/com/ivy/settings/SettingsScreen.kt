@@ -89,7 +89,7 @@ fun BoxWithConstraintsScope.SettingsScreen() {
             viewModel.onEvent(SettingsEvent.SetShowNotifications(true))
         }
     }
-    
+
     // Add SMS permission handling
     val smsPermissionManager = rememberSmsPermissionManager { granted ->
         if (granted) {
@@ -108,6 +108,7 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         hideCurrentBalance = uiState.hideCurrentBalance,
         dialyReminder = uiState.dailyReminder,
         hideIncome = uiState.hideIncome,
+        hideAccountsBalance = uiState.hideAccountsBalance,
         progressState = uiState.progressState,
         treatTransfersAsIncomeExpense = uiState.treatTransfersAsIncomeExpense,
         nameLocalAccount = uiState.name,
@@ -165,6 +166,9 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         onSetHideIncome = {
             viewModel.onEvent(SettingsEvent.SetHideIncome(it))
         },
+        onSetHideAccountsBalance = {
+            viewModel.onEvent(SettingsEvent.SetHideAccountsBalance(it))
+        },
         onSetStartDateOfMonth = {
             viewModel.onEvent(SettingsEvent.SetStartDateOfMonth(it))
         },
@@ -216,6 +220,7 @@ private fun BoxWithConstraintsScope.UI(
     showNotifications: Boolean = true,
     hideCurrentBalance: Boolean = false,
     hideIncome: Boolean = false,
+    hideAccountsBalance: Boolean = false,
     dialyReminder: Boolean = false,
     progressState: Boolean = false,
     treatTransfersAsIncomeExpense: Boolean = false,
@@ -228,6 +233,7 @@ private fun BoxWithConstraintsScope.UI(
     onSetTreatTransfersAsIncExp: (Boolean) -> Unit = {},
     onSetHideCurrentBalance: (Boolean) -> Unit = {},
     onSetHideIncome: (Boolean) -> Unit = {},
+    onSetHideAccountsBalance: (Boolean) -> Unit = {},
     onSetStartDateOfMonth: (Int) -> Unit = {},
     onDeleteAllUserData: () -> Unit = {},
     onDeleteCloudUserData: () -> Unit = {},
@@ -449,6 +455,16 @@ private fun BoxWithConstraintsScope.UI(
                 onSetLockApp = onSetHideIncome,
                 text = stringResource(R.string.hide_income),
                 description = stringResource(R.string.hide_income_description),
+                icon = R.drawable.ic_hide_m
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            AppSwitch(
+                lockApp = hideAccountsBalance,
+                onSetLockApp = onSetHideAccountsBalance,
+                text = stringResource(R.string.hide_accounts_balance),
+                description = stringResource(R.string.hide_accounts_balance_description),
                 icon = R.drawable.ic_hide_m
             )
 

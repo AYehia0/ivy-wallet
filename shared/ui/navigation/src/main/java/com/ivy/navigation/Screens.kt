@@ -129,6 +129,15 @@ data class LoanDetailsScreen(
         get() = true
 }
 
+data class GoldScreen(
+    // Screens use plain UUIDs, the navigation module doesn't know the data model
+    @Suppress("DataClassTypedIDs")
+    val accountId: UUID
+) : Screen {
+    override val isLegacy: Boolean
+        get() = true
+}
+
 data object ExchangeRatesScreen : Screen {
     override val isLegacy: Boolean
         get() = true
