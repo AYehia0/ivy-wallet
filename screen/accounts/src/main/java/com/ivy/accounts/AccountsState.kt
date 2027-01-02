@@ -1,6 +1,7 @@
 package com.ivy.accounts
 
 import androidx.compose.runtime.Immutable
+import com.ivy.data.model.Metal
 import com.ivy.legacy.data.model.AccountData
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -25,15 +26,16 @@ data class AccountsState(
 /** What a gold account shows on its card instead of the monthly income/expenses. */
 @Immutable
 data class GoldCardUi(
+    val metal: Metal,
     val invested: Double,
     val marketValue: Double?,
     val profit: Double?,
     val profitPercent: Double?,
     val totalGrams: Double,
-    val pricePerGram24k: Double?,
-    /** Everything ever paid for gold in this account. */
+    val pricePerPureGram: Double?,
+    /** Everything ever paid for metal in this account. */
     val totalPaid: Double,
-    /** Money received for gold sold (gifts at their value). */
+    /** Money received for metal sold (gifts at their value). */
     val soldFor: Double,
     val soldGrams: Double,
 ) {

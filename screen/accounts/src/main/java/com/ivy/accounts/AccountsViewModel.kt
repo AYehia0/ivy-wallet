@@ -15,7 +15,8 @@ import com.ivy.base.time.TimeProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
 import com.ivy.data.model.Account
-import com.ivy.data.model.AccountType
+import com.ivy.data.model.metal
+import com.ivy.data.model.isMetal
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.GoldRepository
 import com.ivy.domain.usecase.gold.GoldCalculator
@@ -40,6 +41,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -213,23 +216,26 @@ class AccountsViewModel @Inject constructor(
             )
         )
 
-        val totalBalanceWithExcludedAccounts = calcWalletBalanceAct(
-            CalcWalletBalanceAct.Input(
-                baseCurrency = baseCurrencyCode,
-                withExcluded = true
-            )
-        ).toDouble()
-
-        val totalBalanceWithoutExcludedAccounts = calcWalletBalanceAct(
-            CalcWalletBalanceAct.Input(
-                baseCurrency = baseCurrencyCode
-            )
-        ).toDouble()
-
+        // Show the accounts as soon as their balances are ready: the totals and the gold
+        // card follow a moment later, instead of holding the whole tab back
         baseCurrency = baseCurrencyCode
-        // Gold accounts always come first, the rest keep their order
-        accountsData = accountsDataList.sortedBy { it.account.type != AccountType.Gold }
-        goldCards = calculateGoldCards(accounts.filter { it.type == AccountType.Gold })
+        // Metal accounts always come first, the rest keep their order
+        accountsData = accountsDataList.sortedBy { !it.account.type.isMetal }
+
+        val (totalBalanceWithExcludedAccounts, totalBalanceWithoutExcludedAccounts, gold) = coroutineScope {
+            val withExcluded = async {
+                calcWalletBalanceAct(
+                    CalcWalletBalanceAct.Input(baseCurrency = baseCurrencyCode, withExcluded = true)
+                ).toDouble()
+            }
+            val withoutExcluded = async {
+                calcWalletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = baseCurrencyCode)).toDouble()
+            }
+            val goldCardsData = async { calculateGoldCards(accounts.filter { it.type.isMetal }) }
+            Triple(withExcluded.await(), withoutExcluded.await(), goldCardsData.await())
+        }
+
+        goldCards = gold
         totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString()
         totalBalanceWithExcludedText = context.getString(
             R.string.total,
@@ -249,20 +255,21 @@ class AccountsViewModel @Inject constructor(
     }
 
     private suspend fun calculateGoldCards(goldAccounts: List<Account>): PersistentMap<UUID, GoldCardUi> =
-        goldAccounts.associate { account ->
-            val price = goldPriceUseCase.currentPrice(account.asset)?.pricePerGram24k?.value
+        goldAccounts.mapNotNull { account -> account.type.metal?.let { account to it } }.associate { (account, metal) ->
+            val price = goldPriceUseCase.currentPrice(metal, account.asset)?.pricePerPureGram?.value
             val summary = GoldCalculator.summary(
                 purchases = goldRepository.findPurchases(account.id),
                 sales = goldRepository.findSales(account.id),
-                pricePerGram24k = price,
+                pricePerPureGram = price,
             )
             account.id.value to GoldCardUi(
+                metal = metal,
                 invested = summary.invested,
                 marketValue = summary.marketValue,
                 profit = summary.profit,
                 profitPercent = summary.profitPercent,
                 totalGrams = summary.totalGrams,
-                pricePerGram24k = price,
+                pricePerPureGram = price,
                 totalPaid = summary.totalPaid,
                 soldFor = summary.soldFor + summary.givenValue,
                 soldGrams = summary.soldGrams + summary.givenGrams,

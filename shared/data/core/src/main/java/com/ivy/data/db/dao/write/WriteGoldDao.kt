@@ -53,8 +53,8 @@ interface WriteGoldDao {
     @Upsert
     suspend fun saveOverrides(values: List<GoldPriceOverrideEntity>)
 
-    @Query("DELETE FROM gold_price_overrides WHERE currency = :currency")
-    suspend fun deleteOverride(currency: String)
+    @Query("DELETE FROM gold_price_overrides WHERE metal = :metal AND currency = :currency")
+    suspend fun deleteOverride(metal: String, currency: String)
 
     @Query("DELETE FROM gold_purchases")
     suspend fun deleteAllPurchases()

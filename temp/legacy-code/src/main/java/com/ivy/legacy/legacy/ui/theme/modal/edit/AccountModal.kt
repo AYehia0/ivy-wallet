@@ -3,8 +3,10 @@ package com.ivy.wallet.ui.theme.modal.edit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -27,6 +29,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.AccountType
+import com.ivy.data.model.isMetal
+import com.ivy.data.model.metal
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.domain.legacy.ui.IvyColorPicker
@@ -38,6 +42,9 @@ import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.legacy.utils.toLowerCaseLocal
 import com.ivy.legacy.utils.toUpperCaseLocal
 import com.ivy.ui.R
+import com.ivy.ui.color
+import com.ivy.ui.lowerNameRes
+import com.ivy.ui.nameRes
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.ui.theme.Gray
@@ -50,6 +57,9 @@ import com.ivy.wallet.ui.theme.modal.ModalAddSave
 import com.ivy.wallet.ui.theme.modal.ModalAmountSection
 import com.ivy.wallet.ui.theme.modal.ModalTitle
 import java.util.UUID
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 data class AccountModalData(
@@ -95,9 +105,11 @@ fun BoxWithConstraintsScope.AccountModal(
     var includeInBalance by remember(modal) {
         mutableStateOf(account?.includeInBalance ?: true)
     }
-    var isGold by remember(modal) {
-        mutableStateOf(account?.isGold ?: false)
+    var accountType by remember(modal) {
+        mutableStateOf(account?.type ?: AccountType.Regular)
     }
+    val isMetal = accountType.isMetal
+    val editingMetal = modal?.editingGold == true
 
     var amountModalVisible by remember { mutableStateOf(false) }
     var currencyModalVisible by remember { mutableStateOf(false) }
@@ -111,11 +123,11 @@ fun BoxWithConstraintsScope.AccountModal(
         id = modal?.id,
         visible = modal != null,
         dismiss = dismiss,
-        shiftIfKeyboardShown = false,
         PrimaryAction = {
             ModalAddSave(
                 item = modal?.account,
-                enabled = nameTextFieldValue.text.isNotNullOrBlank() && (!forceNonZeroBalance || amount > 0)
+                enabled = nameTextFieldValue.text.isNotNullOrBlank() &&
+                    (isMetal || !forceNonZeroBalance || amount > 0)
             ) {
                 save(
                     account = account,
@@ -125,7 +137,7 @@ fun BoxWithConstraintsScope.AccountModal(
                     icon = icon,
                     amount = amount,
                     includeInBalance = includeInBalance,
-                    isGold = isGold,
+                    accountType = accountType,
 
                     onCreateAccount = onCreateAccount,
                     onEditAccount = onEditAccount,
@@ -180,7 +192,7 @@ fun BoxWithConstraintsScope.AccountModal(
 
         ModalAmountSection(
             Header = {
-                if (modal?.editingGold != true) {
+                if (!editingMetal) {
                     Spacer(Modifier.height(16.dp))
 
                     AccountCurrency(
@@ -202,23 +214,20 @@ fun BoxWithConstraintsScope.AccountModal(
                     includeInBalance = it
                 }
 
-                IvyCheckboxWithText(
-                    modifier = Modifier
-                        .padding(start = 16.dp)
-                        .align(Alignment.Start)
-                        .testTag("account_modal_gold"),
-                    text = stringResource(R.string.gold_account),
-                    checked = isGold
-                ) {
-                    isGold = it
-                }
+                Spacer(modifier = Modifier.height(16.dp))
+                AccountTypeChooser(
+                    options = accountTypeOptions(editingMetal = editingMetal, current = accountType),
+                    selected = accountType,
+                    onSelect = { accountType = it },
+                )
             },
             label = stringResource(R.string.enter_account_balance).uppercase(),
             currency = currencyCode,
             amount = amount,
             amountPaddingTop = 40.dp,
             amountPaddingBottom = 40.dp,
-            showAmount = modal?.editingGold != true,
+            // A gold account's value comes only from its purchases, so it takes no balance
+            showAmount = !editingMetal && !isMetal,
         ) {
             amountModalVisible = true
         }
@@ -246,7 +255,7 @@ fun BoxWithConstraintsScope.AccountModal(
                 icon = icon,
                 amount = newAmount,
                 includeInBalance = includeInBalance,
-                isGold = isGold,
+                accountType = accountType,
 
                 onCreateAccount = onCreateAccount,
                 onEditAccount = onEditAccount,
@@ -289,7 +298,7 @@ private fun save(
     icon: String?,
     amount: Double,
     includeInBalance: Boolean,
-    isGold: Boolean,
+    accountType: AccountType,
 
     onCreateAccount: (CreateAccountData) -> Unit,
     onEditAccount: (Account, balance: Double) -> Unit,
@@ -303,7 +312,7 @@ private fun save(
                 includeInBalance = includeInBalance,
                 icon = icon,
                 color = color.toArgb(),
-                type = if (isGold) AccountType.Gold else AccountType.Regular,
+                type = accountType,
             ),
             amount
         )
@@ -314,14 +323,62 @@ private fun save(
                 currency = currency,
                 color = color,
                 icon = icon,
-                balance = amount,
+                balance = if (accountType.isMetal) 0.0 else amount,
                 includeBalance = includeInBalance,
-                type = if (isGold) AccountType.Gold else AccountType.Regular,
+                type = accountType,
             )
         )
     }
 
     dismiss()
+}
+
+// A metal account's purchases are in its metal: it can become regular, not another metal
+private fun accountTypeOptions(editingMetal: Boolean, current: AccountType): ImmutableList<AccountType> =
+    if (editingMetal) persistentListOf(AccountType.Regular, current) else AccountType.entries.toImmutableList()
+
+@Composable
+private fun AccountTypeChooser(
+    options: ImmutableList<AccountType>,
+    selected: AccountType,
+    onSelect: (AccountType) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+    Text(
+        modifier = Modifier.padding(start = 32.dp),
+        text = stringResource(R.string.account_type),
+        style = UI.typo.b2.style(fontWeight = FontWeight.Bold)
+    )
+    Spacer(Modifier.height(12.dp))
+    Row(modifier = Modifier.padding(horizontal = 24.dp)) {
+        options.forEach { type ->
+            val isSelected = type == selected
+            val accent = type.metal?.color ?: Ivy
+            Text(
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .clip(UI.shapes.rFull)
+                    .background(if (isSelected) accent else UI.colors.medium, UI.shapes.rFull)
+                    .clickable { onSelect(type) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .testTag("account_type_${type.name.lowercase()}"),
+                text = stringResource(type.metal?.nameRes() ?: R.string.account_type_regular),
+                style = UI.typo.b2.style(
+                    color = if (isSelected) Color.White else UI.colors.pureInverse,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+        }
+    }
+    selected.metal?.let { metal ->
+        Spacer(Modifier.height(8.dp))
+        Text(
+            modifier = Modifier.padding(horizontal = 32.dp),
+            text = stringResource(R.string.account_type_metal_hint, stringResource(metal.lowerNameRes())),
+            style = UI.typo.c.style(color = Gray)
+        )
+    }
+    }
 }
 
 @Composable

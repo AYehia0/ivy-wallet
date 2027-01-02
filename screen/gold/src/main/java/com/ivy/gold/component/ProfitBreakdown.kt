@@ -20,6 +20,7 @@ import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.utils.format
 import com.ivy.ui.R
+import com.ivy.ui.nameRes
 
 /**
  * Explains a gold profit/loss as its two parts:
@@ -44,7 +45,11 @@ internal fun ProfitBreakdown(
 
     Column(modifier = modifier.fillMaxWidth()) {
         BreakdownRow(
-            label = stringResource(R.string.gold_breakdown_price, signed(priceChange / grams, currency)),
+            label = stringResource(
+                R.string.gold_breakdown_price,
+                stringResource(LocalMetal.current.nameRes()),
+                signed(priceChange / grams, currency),
+            ),
             amount = signed(priceChange, currency),
             amountColor = profitColor(priceChange, UI.colors.gray),
         )

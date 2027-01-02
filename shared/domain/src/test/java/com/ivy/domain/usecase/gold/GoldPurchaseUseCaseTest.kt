@@ -6,6 +6,7 @@ import com.ivy.data.model.AccountType
 import com.ivy.data.model.GoldItemKind
 import com.ivy.data.model.GoldPurchase
 import com.ivy.data.model.Income
+import com.ivy.data.model.Metal
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.primitive.AssetCode
@@ -16,6 +17,7 @@ import com.ivy.data.repository.GoldRepository
 import com.ivy.data.repository.TransactionRepository
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
@@ -39,6 +41,7 @@ class GoldPurchaseUseCaseTest {
     private val goldAccount = account("Gold", AccountType.Gold, egp)
     private val bank = account("Bank", AccountType.Regular, egp)
     private val usdBank = account("USD Bank", AccountType.Regular, AssetCode.USD)
+    private val silverAccount = account("Silver", AccountType.Silver, egp)
 
     private fun account(name: String, type: AccountType, asset: AssetCode) = Account(
         id = AccountId(UUID.randomUUID()),
@@ -57,7 +60,7 @@ class GoldPurchaseUseCaseTest {
         kind = GoldItemKind.Jewelry,
         label = "Bracelet",
         grams = grams,
-        karat = 21,
+        purity = 21,
         gramPrice = 6_800.0,
         workmanshipPerGram = 265.0,
         time = Instant.parse("2026-09-29T10:00:00Z"),
@@ -72,7 +75,7 @@ class GoldPurchaseUseCaseTest {
             accountRepository,
             GoldSaleUseCase(goldRepository, transactionRepository, accountRepository),
         )
-        listOf(goldAccount, bank, usdBank).forEach { acc ->
+        listOf(goldAccount, bank, usdBank, silverAccount).forEach { acc ->
             coEvery { accountRepository.findById(acc.id) } returns acc
         }
     }
@@ -157,5 +160,41 @@ class GoldPurchaseUseCaseTest {
 
         coVerify { transactionRepository.deleteById(purchase.transaction!!) }
         coVerify { goldRepository.deletePurchase(purchase.id) }
+    }
+
+    @Test
+    fun `a silver purchase takes its metal from the account and its purity as fineness`() = runTest {
+        // given
+        val trn = slot<Transaction>()
+        coEvery { transactionRepository.save(capture(trn)) } returns Unit
+
+        // when: 100 g of sterling silver at 70/g with 5/g workmanship
+        val purchase = useCase.save(
+            input(grams = 100.0).copy(
+                goldAccount = silverAccount.id,
+                kind = GoldItemKind.Bar,
+                label = null,
+                purity = 925,
+                gramPrice = 70.0,
+                workmanshipPerGram = 5.0,
+            )
+        ).shouldBeRight()
+
+        // then
+        purchase.metal shouldBe Metal.Silver
+        purchase.purity.value shouldBe 925
+        purchase.pureGrams shouldBe (92.5 plusOrMinus 1e-9)
+        purchase.totalPaid.value shouldBe 7_500.0
+        trn.captured.title?.value shouldBe "100g 925 silver"
+    }
+
+    @Test
+    fun `a silver purity above 1000 is rejected`() = runTest {
+        useCase.save(input().copy(goldAccount = silverAccount.id, purity = 1001)).shouldBeLeft()
+    }
+
+    @Test
+    fun `a gold purity above 24K is rejected`() = runTest {
+        useCase.save(input().copy(purity = 925)).shouldBeLeft()
     }
 }

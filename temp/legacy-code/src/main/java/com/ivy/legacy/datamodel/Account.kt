@@ -7,6 +7,7 @@ import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.AccountType
+import com.ivy.data.model.isMetal
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
@@ -33,7 +34,8 @@ data class Account(
     @Suppress("DataClassDefaultValues")
     val type: AccountType = AccountType.Regular,
 ) {
-    val isGold: Boolean get() = type == AccountType.Gold
+    /** Gold or silver: its value comes from its purchases, not from a balance. */
+    val isMetal: Boolean get() = type.isMetal
 
     fun toEntity(): AccountEntity = AccountEntity(
         name = name,

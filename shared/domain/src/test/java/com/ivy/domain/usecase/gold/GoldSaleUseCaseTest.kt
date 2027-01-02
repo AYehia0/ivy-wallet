@@ -9,7 +9,7 @@ import com.ivy.data.model.Expense
 import com.ivy.data.model.GoldItemKind
 import com.ivy.data.model.GoldPurchase
 import com.ivy.data.model.GoldPurchaseId
-import com.ivy.data.model.Karat
+import com.ivy.data.model.Purity
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.primitive.AssetCode
@@ -58,7 +58,7 @@ class GoldSaleUseCaseTest {
     private val bar10 = bar(grams = 10.0, totalPaid = 1_050.0)
 
     // 5g of 21K at 80/g: 80 per gram
-    private val ring5 = bar(grams = 5.0, totalPaid = 400.0, karat = Karat.K21)
+    private val ring5 = bar(grams = 5.0, totalPaid = 400.0, purity = Purity.gold(21))
 
     private fun account(name: String, type: AccountType) = Account(
         id = AccountId(UUID.randomUUID()),
@@ -71,13 +71,13 @@ class GoldSaleUseCaseTest {
         type = type,
     )
 
-    private fun bar(grams: Double, totalPaid: Double, karat: Karat = Karat.K24) = GoldPurchase(
+    private fun bar(grams: Double, totalPaid: Double, purity: Purity = Purity.gold(24)) = GoldPurchase(
         id = GoldPurchaseId(UUID.randomUUID()),
         account = goldAccount.id,
         kind = GoldItemKind.Bar,
         label = null,
         grams = PositiveDouble.unsafe(grams),
-        karat = karat,
+        purity = purity,
         gramPrice = totalPaid / grams,
         workmanshipPerGram = 0.0,
         totalPaid = PositiveDouble.unsafe(totalPaid),
@@ -94,7 +94,7 @@ class GoldSaleUseCaseTest {
     ) = GoldSaleUseCase.Input(
         goldAccount = goldAccount.id,
         parts = parts.map { (purchase, grams) -> GoldSalePart(purchase.id, grams) },
-        pricePerGram24k = price24k,
+        pricePerPureGram = price24k,
         time = Instant.parse("2026-06-01T10:00:00Z"),
         note = "Wedding",
         depositAccount = deposit?.id,

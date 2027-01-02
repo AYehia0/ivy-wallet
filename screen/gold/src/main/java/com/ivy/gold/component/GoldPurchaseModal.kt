@@ -38,11 +38,12 @@ import androidx.compose.ui.unit.dp
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.GoldItemKind
 import com.ivy.data.model.GoldPurchaseId
-import com.ivy.data.model.Karat
+import com.ivy.data.model.Metal
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.design.utils.thenIf
 import com.ivy.domain.usecase.gold.GoldCalculator
+import com.ivy.domain.usecase.gold.TroyOunceInGrams
 import com.ivy.gold.GoldPurchaseForm
 import com.ivy.gold.GoldPurchaseUi
 import com.ivy.gold.PaidFromAccountUi
@@ -53,6 +54,9 @@ import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.formatNicely
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
+import com.ivy.ui.lowerNameRes
+import com.ivy.ui.nameRes
+import com.ivy.ui.purityNameRes
 import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
 import com.ivy.wallet.ui.theme.findContrastTextColor
@@ -74,7 +78,7 @@ class GoldPurchaseModalData(
     val purchase: GoldPurchaseUi?,
     val currency: String,
     /** Today's 24K price per gram: suggested for new purchases and used to value them. */
-    val currentPricePerGram24k: Double?,
+    val currentPricePerPureGram: Double?,
     val today: LocalDate,
 ) {
     val id: UUID = UUID.randomUUID()
@@ -82,19 +86,22 @@ class GoldPurchaseModalData(
 
 internal const val GramDecimals = 3
 
-private enum class NumberField { Grams, Karat, GramPrice, Workmanship }
+private enum class NumberField { Grams, Purity, GramPrice, Workmanship }
 
-private data class CoinPreset(val name: String, val grams: Double, val karat: Int)
+private data class CoinPreset(@StringRes val name: Int, val grams: Double, val purity: Int)
 
-// Egyptian gold pounds are 21K, plus the standard 1 oz bullion coin
-private val CoinPresets = listOf(
-    CoinPreset("Gold pound", grams = 8.0, karat = 21),
-    CoinPreset("Half pound", grams = 4.0, karat = 21),
-    CoinPreset("Quarter pound", grams = 2.0, karat = 21),
-    CoinPreset("1 oz coin", grams = 31.1035, karat = 24),
-)
-
-private val KaratOptions = listOf(24, 22, 21, 18, 14)
+private fun coinPresets(metal: Metal): List<CoinPreset> = when (metal) {
+    // Egyptian gold pounds are 21K, plus the standard 1 oz bullion coin
+    Metal.Gold -> listOf(
+        CoinPreset(R.string.gold_coin_pound, grams = 8.0, purity = 21),
+        CoinPreset(R.string.gold_coin_half_pound, grams = 4.0, purity = 21),
+        CoinPreset(R.string.gold_coin_quarter_pound, grams = 2.0, purity = 21),
+        CoinPreset(R.string.metal_coin_ounce, grams = TroyOunceInGrams, purity = 24),
+    )
+    Metal.Silver -> listOf(
+        CoinPreset(R.string.metal_coin_ounce, grams = TroyOunceInGrams, purity = 999),
+    )
+}
 
 // A full screen modal overlay, there's nothing for a caller to modify
 @Suppress("LongMethod", "CyclomaticComplexMethod", "ModifierMissing", "ComposeModifierMissing")
@@ -108,15 +115,18 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
 ) {
     val purchase = modal?.purchase
     val currency = modal?.currency ?: ""
+    val metal = LocalMetal.current
+    val metalName = stringResource(metal.lowerNameRes())
+    val purityOptions = metal.commonPurities
 
     var kind by remember(modal) { mutableStateOf(purchase?.kind ?: GoldItemKind.Bar) }
     var label by remember(modal) { mutableStateOf(selectEndTextFieldValue(purchase?.label)) }
     var grams by remember(modal) { mutableDoubleStateOf(purchase?.grams ?: 0.0) }
-    var karat by remember(modal) { mutableIntStateOf(purchase?.karat ?: Karat.K24.value) }
+    var purity by remember(modal) { mutableIntStateOf(purchase?.purity ?: metal.referencePurity) }
     var gramPrice by remember(modal) {
         mutableDoubleStateOf(
             purchase?.gramPrice
-                ?: modal?.currentPricePerGram24k
+                ?: modal?.currentPricePerPureGram?.let { it * metal.referencePurity / metal.purityScale }
                 ?: 0.0
         )
     }
@@ -133,18 +143,17 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
     val total = GoldCalculator.totalPaid(grams, gramPrice, workmanship)
     val canSave = grams > 0.0 && total > 0.0
 
-    fun selectKarat(newKarat: Int) {
+    fun selectPurity(newPurity: Int) {
         if (!gramPriceEdited) {
-            modal?.currentPricePerGram24k?.let { gramPrice = it * newKarat / Karat.MAX }
+            modal?.currentPricePerPureGram?.let { gramPrice = it * newPurity / metal.purityScale }
         }
-        karat = newKarat
+        purity = newPurity
     }
 
     IvyModal(
         id = modal?.id,
         visible = modal != null,
         dismiss = dismiss,
-        shiftIfKeyboardShown = false,
         SecondaryActions = purchase?.let {
             {
                 ModalDelete { deleteModalVisible = true }
@@ -159,7 +168,7 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
                         kind = kind,
                         label = label.text.trim(),
                         grams = grams,
-                        karat = karat,
+                        purity = purity,
                         gramPrice = gramPrice,
                         workmanshipPerGram = workmanship,
                         date = date,
@@ -173,7 +182,8 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
         Spacer(Modifier.height(32.dp))
         ModalTitle(
             text = stringResource(
-                if (purchase != null) R.string.gold_edit_purchase else R.string.gold_new_purchase
+                if (purchase != null) R.string.gold_edit_purchase else R.string.gold_new_purchase,
+                metalName,
             )
         )
 
@@ -189,14 +199,15 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
             SectionLabel(stringResource(R.string.gold_coin_presets))
             Spacer(Modifier.height(8.dp))
             ChipsRow {
-                CoinPresets.forEach { preset ->
+                coinPresets(metal).forEach { preset ->
+                    val name = stringResource(preset.name)
                     Chip(
-                        text = "${preset.name} · ${preset.grams.format(2)}g ${preset.karat}K",
-                        selected = label.text == preset.name && grams == preset.grams && karat == preset.karat,
+                        text = "$name · ${preset.grams.format(2)}g ${metal.purityLabel(preset.purity)}",
+                        selected = label.text == name && grams == preset.grams && purity == preset.purity,
                     ) {
-                        label = selectEndTextFieldValue(preset.name)
+                        label = selectEndTextFieldValue(name)
                         grams = preset.grams
-                        selectKarat(preset.karat)
+                        selectPurity(preset.purity)
                     }
                 }
             }
@@ -224,16 +235,16 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
         }
 
         Spacer(Modifier.height(24.dp))
-        SectionLabel(stringResource(R.string.gold_karat))
+        SectionLabel(stringResource(metal.purityNameRes()))
         Spacer(Modifier.height(8.dp))
         ChipsRow {
-            KaratOptions.forEach { option ->
-                Chip(text = "${option}K", selected = karat == option) { selectKarat(option) }
+            purityOptions.forEach { option ->
+                Chip(text = metal.purityLabel(option), selected = purity == option) { selectPurity(option) }
             }
             Chip(
-                text = if (karat in KaratOptions) "…" else "${karat}K",
-                selected = karat !in KaratOptions,
-            ) { editingField = NumberField.Karat }
+                text = if (purity in purityOptions) "…" else metal.purityLabel(purity),
+                selected = purity !in purityOptions,
+            ) { editingField = NumberField.Purity }
         }
 
         Spacer(Modifier.height(24.dp))
@@ -244,7 +255,7 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
         ) { editingField = NumberField.Grams }
         Spacer(Modifier.height(12.dp))
         NumberRow(
-            label = stringResource(R.string.gold_gram_price),
+            label = stringResource(R.string.gold_gram_price, stringResource(metal.nameRes())),
             value = "${gramPrice.format(currency)} $currency",
             testTag = "gold_gram_price",
         ) { editingField = NumberField.GramPrice }
@@ -262,10 +273,10 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
             gramPrice = gramPrice,
             workmanship = workmanship,
             grams = grams,
-            // What this gold would be worth at today's price, workmanship not included
-            worthNow = modal?.currentPricePerGram24k
+            // What this metal would be worth at today's price, workmanship not included
+            worthNow = modal?.currentPricePerPureGram
                 ?.takeIf { grams > 0.0 }
-                ?.let { it * grams * karat / Karat.MAX },
+                ?.let { it * grams * purity / metal.purityScale },
         )
 
         Spacer(Modifier.height(24.dp))
@@ -297,21 +308,21 @@ fun BoxWithConstraintsScope.GoldPurchaseModal(
         currency = if (field == NumberField.GramPrice || field == NumberField.Workmanship) currency else "",
         initialAmount = when (field) {
             NumberField.Grams -> grams
-            NumberField.Karat -> karat.toDouble()
+            NumberField.Purity -> purity.toDouble()
             NumberField.GramPrice -> gramPrice
             NumberField.Workmanship -> workmanship
             null -> null
         },
         decimalCountMax = when (field) {
             NumberField.Grams -> GramDecimals
-            NumberField.Karat -> 0
+            NumberField.Purity -> 0
             else -> 2
         },
         dismiss = { editingField = null },
     ) { amount ->
         when (field) {
             NumberField.Grams -> grams = amount.coerceAtLeast(0.0)
-            NumberField.Karat -> selectKarat(amount.toInt().coerceIn(1, Karat.MAX))
+            NumberField.Purity -> selectPurity(amount.toInt().coerceIn(1, metal.purityScale))
             NumberField.GramPrice -> {
                 gramPrice = amount.coerceAtLeast(0.0)
                 gramPriceEdited = true
@@ -526,7 +537,7 @@ private fun Preview() {
             modal = GoldPurchaseModalData(
                 purchase = null,
                 currency = "EGP",
-                currentPricePerGram24k = 7_771.43,
+                currentPricePerPureGram = 7_771.43,
                 today = LocalDate.of(2026, 12, 22),
             ),
             paidFromAccounts = persistentListOf(

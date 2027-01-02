@@ -9,6 +9,7 @@ import com.ivy.data.db.migration.Migration123to124_LoanIncludeDateTime
 import com.ivy.data.db.migration.Migration124to125_LoanEditDateTime
 import com.ivy.data.db.migration.Migration126to127_LoanRecordType
 import com.ivy.data.db.migration.Migration129to130_LoanIncludeNote
+import com.ivy.data.db.migration.Migration132to133_SilverAccounts
 import com.ivy.data.model.LoanType
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -167,6 +168,51 @@ class IvyRoomDatabaseMigrationTest {
             getDouble(1) shouldBe 123.50
             getString(2) shouldBe noteString
             getString(10) shouldBe "DECREASE"
+        }
+        newDb.close()
+    }
+
+    @Test
+    fun migrate132to133_SilverAccounts() {
+        val purchaseId = UUID.randomUUID().toString()
+        helper.createDatabase(TestDb, 132).apply {
+            execSQL(
+                "INSERT INTO gold_purchases (id, accountId, kind, label, grams, karat, gramPrice, " +
+                    "workmanshipPerGram, totalPaid, currency, dateTime, transactionId, paidFromAccountId) " +
+                    "VALUES ('$purchaseId', '${UUID.randomUUID()}', 'Bar', NULL, 10.0, 24, 5520.0, 0.0, " +
+                    "55200.0, 'EGP', 0, NULL, NULL)"
+            )
+            execSQL("INSERT INTO gold_prices (currency, epochDay, pricePerGram24k) VALUES ('EGP', 20000, 6128.5)")
+            execSQL("INSERT INTO gold_price_overrides (currency, pricePerGram24k) VALUES ('EGP', 6400.0)")
+            close()
+        }
+
+        val newDb = helper.runMigrationsAndValidate(TestDb, 133, true, Migration132to133_SilverAccounts())
+
+        // Everything that existed before silver is gold
+        newDb.query("SELECT id, metal, karat FROM gold_purchases").apply {
+            moveToFirst() shouldBe true
+            getString(0) shouldBe purchaseId
+            getString(1) shouldBe "XAU"
+            getInt(2) shouldBe 24
+        }
+        newDb.query("SELECT metal, currency, epochDay, pricePerGram24k FROM gold_prices").apply {
+            moveToFirst() shouldBe true
+            getString(0) shouldBe "XAU"
+            getString(1) shouldBe "EGP"
+            getLong(2) shouldBe 20000L
+            getDouble(3) shouldBe 6128.5
+        }
+        newDb.query("SELECT metal, currency, pricePerGram24k FROM gold_price_overrides").apply {
+            moveToFirst() shouldBe true
+            getString(0) shouldBe "XAU"
+            getDouble(2) shouldBe 6400.0
+        }
+        // A silver price for the same currency and day can now be saved next to gold's
+        newDb.execSQL("INSERT INTO gold_prices (metal, currency, epochDay, pricePerGram24k) VALUES ('XAG', 'EGP', 20000, 72.4)")
+        newDb.query("SELECT COUNT(*) FROM gold_prices").apply {
+            moveToFirst() shouldBe true
+            getInt(0) shouldBe 2
         }
         newDb.close()
     }

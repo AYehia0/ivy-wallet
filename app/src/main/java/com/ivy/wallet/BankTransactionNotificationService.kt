@@ -12,6 +12,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.ivy.base.legacy.BankSmsParser
+import com.ivy.ui.R as UiR
 
 object BankTransactionNotificationService {
     private const val TAG = "IvyWallet_BankNotification"
@@ -22,8 +23,8 @@ object BankTransactionNotificationService {
      * Create notification channel for bank transactions
      */
     fun createNotificationChannel(context: Context) {
-        val name = "Bank Transactions"
-        val descriptionText = "Notifications for detected bank transactions"
+        val name = context.getString(UiR.string.bank_notification_channel)
+        val descriptionText = context.getString(UiR.string.bank_notification_channel_description)
         val importance = NotificationManager.IMPORTANCE_HIGH
         val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
             description = descriptionText
@@ -72,18 +73,25 @@ object BankTransactionNotificationService {
         )
 
         // Create notification
-        val title = "💰 ${transaction.bankName} Transaction Detected"
-        val text = "${getTransactionTypeEmoji(transaction.transactionType)} ${transaction.amount} ${transaction.currency}" +
-            (transaction.merchant?.let { " at $it" } ?: "")
+        val title = "💰 " + context.getString(UiR.string.bank_notification_title, transaction.bankName)
+        val amount = "${transaction.amount} ${transaction.currency}"
+        val emoji = getTransactionTypeEmoji(transaction.transactionType)
+        val text = transaction.merchant
+            ?.let { "$emoji " + context.getString(UiR.string.bank_notification_amount_at, amount, it) }
+            ?: "$emoji $amount"
 
         val bigText = buildString {
-            append("Bank: ${transaction.bankName}\n")
-            append("Amount: ${transaction.amount} ${transaction.currency}\n")
-            append("Type: ${transaction.transactionType.name}\n")
-            transaction.merchant?.let { append("Merchant: $it\n") }
-            transaction.accountNumber?.let { append("Account: *$it\n") }
-            transaction.balance?.let { append("Balance: $it ${transaction.currency}\n") }
-            append("\nTap to add to Ivy Wallet")
+            appendLine(context.getString(UiR.string.bank_notification_bank, transaction.bankName))
+            appendLine(context.getString(UiR.string.bank_notification_amount, amount))
+            appendLine(context.getString(UiR.string.bank_notification_type, transaction.transactionType.name))
+            transaction.merchant?.let { appendLine(context.getString(UiR.string.bank_notification_merchant, it)) }
+            transaction.accountNumber?.let {
+                appendLine(context.getString(UiR.string.bank_notification_account, "*$it"))
+            }
+            transaction.balance?.let {
+                appendLine(context.getString(UiR.string.bank_notification_balance, "$it ${transaction.currency}"))
+            }
+            append("\n" + context.getString(UiR.string.bank_notification_tap_to_add))
         }
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -138,7 +146,7 @@ object BankTransactionNotificationService {
 
         builder.addAction(
             com.ivy.ui.R.drawable.ic_notification,
-            "Quick Add",
+            context.getString(UiR.string.bank_notification_quick_add),
             quickAddPendingIntent
         )
 
@@ -156,7 +164,7 @@ object BankTransactionNotificationService {
 
         builder.addAction(
             com.ivy.ui.R.drawable.ic_delete,
-            "Dismiss",
+            context.getString(UiR.string.bank_notification_dismiss),
             dismissPendingIntent
         )
     }

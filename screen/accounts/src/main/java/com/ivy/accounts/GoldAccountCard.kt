@@ -3,6 +3,7 @@ package com.ivy.accounts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,13 +23,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivy.data.model.Metal
+import com.ivy.data.model.metal
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.utils.format
-import com.ivy.legacy.utils.rememberInteractionSource
-import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.ui.R
+import com.ivy.ui.color
+import com.ivy.ui.nameRes
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.Red
 import com.ivy.wallet.ui.theme.components.BalanceRow
@@ -39,10 +43,8 @@ import java.text.DecimalFormat
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-private val GoldBorder = Color(0xFFD4A62A)
-
 /**
- * A gold account shows what the gold is worth now and the overall profit/loss,
+ * A metal (gold or silver) account shows what the metal is worth now and the overall profit/loss,
  * instead of this month's income and expenses.
  */
 @Composable
@@ -54,6 +56,7 @@ internal fun GoldAccountCard(
     onClick: () -> Unit,
 ) {
     val account = accountData.account
+    val metal = account.type.metal ?: Metal.Gold
     val accountColor = account.color.value.toComposeColor()
     val contrastColor = findContrastTextColor(accountColor)
     val currency = account.asset.code
@@ -63,7 +66,7 @@ internal fun GoldAccountCard(
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
             .clip(UI.shapes.r4)
-            .border(2.dp, GoldBorder, UI.shapes.r4)
+            .border(2.dp, metal.color, UI.shapes.r4)
             .clickable(onClick = onClick)
             .testTag("gold_account_card")
     ) {
@@ -88,9 +91,9 @@ internal fun GoldAccountCard(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     modifier = Modifier
-                        .background(GoldBorder, UI.shapes.rFull)
+                        .background(metal.color, UI.shapes.rFull)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
-                    text = stringResource(R.string.gold).uppercase(),
+                    text = stringResource(metal.nameRes()).uppercase(),
                     style = UI.typo.c.style(color = Color.White, fontWeight = FontWeight.ExtraBold)
                 )
                 if (gold?.isAllSold == true) {
@@ -115,7 +118,11 @@ internal fun GoldAccountCard(
                     .align(Alignment.CenterHorizontally)
                     .then(
                         if (hideBalance) {
-                            Modifier.clickableNoIndication(rememberInteractionSource(), onHiddenBalanceClick)
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onHiddenBalanceClick,
+                            )
                         } else {
                             Modifier
                         }
@@ -155,7 +162,13 @@ internal fun GoldAccountCard(
         }
 
         Spacer(Modifier.height(12.dp))
-        GoldStats(gold = gold, fallbackBalance = accountData.balance, currency = currency, hidden = hideBalance)
+        GoldStats(
+            metal = metal,
+            gold = gold,
+            fallbackBalance = accountData.balance,
+            currency = currency,
+            hidden = hideBalance,
+        )
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -189,7 +202,13 @@ private fun profitPillText(
 }
 
 @Composable
-private fun GoldStats(gold: GoldCardUi?, fallbackBalance: Double, currency: String, hidden: Boolean) {
+private fun GoldStats(
+    metal: Metal,
+    gold: GoldCardUi?,
+    fallbackBalance: Double,
+    currency: String,
+    hidden: Boolean,
+) {
     // Amounts and weight show as **** with "Hide balance": weight times price is the value
     fun shown(value: String): String = if (hidden) "****" else value
 
@@ -224,8 +243,11 @@ private fun GoldStats(gold: GoldCardUi?, fallbackBalance: Double, currency: Stri
         )
         GoldStat(
             modifier = Modifier.weight(1f),
-            label = "24K / g",
-            value = gold?.pricePerGram24k?.format(currency) ?: "—",
+            label = stringResource(R.string.metal_per_gram, metal.purityLabel(metal.referencePurity)),
+            // Priced per gram of the purity shown: 24K gold is pure, fine silver is 999
+            value = gold?.pricePerPureGram
+                ?.let { it * metal.referencePurity / metal.purityScale }
+                ?.format(currency) ?: "—",
         )
     }
 }

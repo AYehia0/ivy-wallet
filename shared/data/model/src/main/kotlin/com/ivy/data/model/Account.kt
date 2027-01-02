@@ -32,4 +32,22 @@ enum class AccountType {
      * while the market value comes from the gold purchases and the current gold price.
      */
     Gold,
+
+    /** Tracks physical silver, the same way as [Gold]. */
+    Silver,
+}
+
+/** The metal a metal account holds, or null for other accounts. */
+val AccountType.metal: Metal?
+    get() = when (this) {
+        AccountType.Gold -> Metal.Gold
+        AccountType.Silver -> Metal.Silver
+        AccountType.Regular -> null
+    }
+
+val AccountType.isMetal: Boolean get() = metal != null
+
+fun Metal.accountType(): AccountType = when (this) {
+    Metal.Gold -> AccountType.Gold
+    Metal.Silver -> AccountType.Silver
 }

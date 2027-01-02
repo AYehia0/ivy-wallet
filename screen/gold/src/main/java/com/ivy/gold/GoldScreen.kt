@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,14 +38,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.data.model.AccountId
-import com.ivy.data.model.AccountType
+import com.ivy.gold.component.LocalMetal
 import com.ivy.legacy.datamodel.Account as LegacyAccount
+import com.ivy.ui.lowerNameRes
+import com.ivy.ui.shopPurity
+import com.ivy.ui.shownPurities
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
 import com.ivy.data.model.GoldItemKind
 import com.ivy.data.model.GoldPurchaseId
-import com.ivy.data.model.Karat
+import com.ivy.data.model.Metal
+import com.ivy.data.model.accountType
 import com.ivy.data.model.GoldPriceSource
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
@@ -91,7 +96,12 @@ import java.time.LocalDate
 import java.util.UUID
 
 private val GoldButtonGradient = Gradient(Color(0xFFB8860B), Color(0xFFE6BE4A))
-private val ShownKarats = listOf(24, 21, 18)
+private val SilverButtonGradient = Gradient(Color(0xFF7D848F), Color(0xFFC3C8D0))
+
+private fun buttonGradient(metal: Metal): Gradient = when (metal) {
+    Metal.Gold -> GoldButtonGradient
+    Metal.Silver -> SilverButtonGradient
+}
 
 @Composable
 fun BoxWithConstraintsScope.GoldScreen(screen: GoldScreen) {
@@ -99,7 +109,10 @@ fun BoxWithConstraintsScope.GoldScreen(screen: GoldScreen) {
     LaunchedEffect(screen.accountId) {
         viewModel.start(screen)
     }
-    UI(state = viewModel.uiState(), onEvent = viewModel::onEvent)
+    val state = viewModel.uiState()
+    CompositionLocalProvider(LocalMetal provides (state.account?.metal ?: Metal.Gold)) {
+        UI(state = state, onEvent = viewModel::onEvent)
+    }
 }
 
 @Suppress("LongMethod")
@@ -110,6 +123,9 @@ private fun BoxWithConstraintsScope.UI(
 ) {
     val nav = navigation()
     val account = state.account
+    val metal = LocalMetal.current
+    val metalName = stringResource(metal.lowerNameRes())
+    val addText = stringResource(R.string.gold_buy, metalName)
     val itemColor = account?.color?.toComposeColor() ?: GoldColor
     val currency = account?.currency ?: ""
 
@@ -118,14 +134,14 @@ private fun BoxWithConstraintsScope.UI(
     var undoSale by remember { mutableStateOf<GoldSaleGroupUi?>(null) }
     var accountModal by remember { mutableStateOf<AccountModalData?>(null) }
     var deleteAccountVisible by remember { mutableStateOf(false) }
-    var priceModalKarat by remember { mutableStateOf<Int?>(null) }
+    var priceModalPurity by remember { mutableStateOf<Int?>(null) }
     var currencyModalVisible by remember { mutableStateOf(false) }
 
     fun openPurchaseModal(purchase: GoldPurchaseUi?) {
         purchaseModal = GoldPurchaseModalData(
             purchase = purchase,
             currency = currency,
-            currentPricePerGram24k = state.accountPricePerGram24k,
+            currentPricePerPureGram = state.accountPricePerPureGram,
             today = LocalDate.now(),
         )
     }
@@ -141,7 +157,7 @@ private fun BoxWithConstraintsScope.UI(
                 orderNum = goldAccount.orderNum,
                 includeInBalance = goldAccount.includeInBalance,
                 id = goldAccount.account.value,
-                type = AccountType.Gold,
+                type = metal.accountType(),
             ),
             baseCurrency = goldAccount.currency,
             balance = state.summary.invested,
@@ -179,7 +195,7 @@ private fun BoxWithConstraintsScope.UI(
                 PricesCard(
                     prices = state.prices,
                     priceCurrency = state.priceCurrency,
-                    onSetPrice = { karat -> priceModalKarat = karat },
+                    onSetPrice = { purity -> priceModalPurity = purity },
                     onUseSpot = { onEvent(GoldEvent.UseSpotPrice) },
                     onChangeCurrency = { currencyModalVisible = true },
                 )
@@ -205,8 +221,8 @@ private fun BoxWithConstraintsScope.UI(
                         text = stringResource(R.string.gold_holdings),
                         style = UI.typo.b1.style(fontWeight = FontWeight.ExtraBold)
                     )
-                    state.summary.gramsByKarat.forEach { (karat, grams) ->
-                        KaratBadge(text = "${karat}K · ${grams.formatGrams()}g")
+                    state.summary.gramsByPurity.forEach { (purity, grams) ->
+                        PurityBadge(text = "${metal.purityLabel(purity)} · ${grams.formatGrams()}g")
                         Spacer(Modifier.width(6.dp))
                     }
                 }
@@ -220,7 +236,9 @@ private fun BoxWithConstraintsScope.UI(
                             .fillMaxWidth()
                             .padding(horizontal = 32.dp, vertical = 24.dp),
                         text = stringResource(
-                            if (state.summary.isAllGone) R.string.gold_no_holdings_left else R.string.gold_no_holdings
+                            if (state.summary.isAllGone) R.string.gold_no_holdings_left else R.string.gold_no_holdings,
+                            metalName,
+                            addText,
                         ),
                         style = UI.typo.b2.style(color = UI.colors.gray, textAlign = TextAlign.Center)
                     )
@@ -291,7 +309,7 @@ private fun BoxWithConstraintsScope.UI(
                     sellModal = GoldSellModalData(
                         holdings = state.purchases,
                         currency = currency,
-                        currentPricePerGram24k = state.accountPricePerGram24k,
+                        currentPricePerPureGram = state.accountPricePerPureGram,
                         today = LocalDate.now(),
                     )
                 }
@@ -299,9 +317,9 @@ private fun BoxWithConstraintsScope.UI(
             }
             IvyButton(
                 modifier = Modifier.testTag("gold_buy"),
-                text = stringResource(R.string.gold_buy),
+                text = addText,
                 iconStart = R.drawable.ic_plus,
-                backgroundGradient = GoldButtonGradient,
+                backgroundGradient = buttonGradient(metal),
                 enabled = account != null,
             ) {
                 openPurchaseModal(null)
@@ -327,7 +345,7 @@ private fun BoxWithConstraintsScope.UI(
     DeleteModal(
         visible = undoSale != null,
         title = stringResource(R.string.gold_undo_sale),
-        description = stringResource(R.string.gold_undo_sale_description),
+        description = stringResource(R.string.gold_undo_sale_description, metalName),
         buttonText = stringResource(R.string.gold_undo),
         dismiss = { undoSale = null },
     ) {
@@ -345,32 +363,36 @@ private fun BoxWithConstraintsScope.UI(
     DeleteModal(
         visible = deleteAccountVisible,
         title = stringResource(R.string.gold_delete_account, account?.name ?: ""),
-        description = stringResource(R.string.gold_delete_account_description),
+        description = stringResource(R.string.gold_delete_account_description, metalName),
         dismiss = { deleteAccountVisible = false },
     ) {
         deleteAccountVisible = false
         onEvent(GoldEvent.DeleteAccount)
     }
 
-    val karat = priceModalKarat
+    val purity = priceModalPurity
     AmountModal(
-        id = remember(karat) { UUID.randomUUID() },
-        visible = karat != null,
+        id = remember(purity) { UUID.randomUUID() },
+        visible = purity != null,
         currency = state.priceCurrency,
-        initialAmount = karat?.let { state.prices?.pricePerGram(it) },
+        initialAmount = purity?.let { state.prices?.pricePerGram(it) },
         Header = {
             Spacer(Modifier.height(24.dp))
             Text(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp),
-                text = stringResource(R.string.gold_set_price_title, state.priceCurrency, karat ?: Karat.MAX),
+                text = stringResource(
+                    R.string.gold_set_price_title,
+                    state.priceCurrency,
+                    metal.purityLabel(purity ?: metal.referencePurity),
+                ),
                 style = UI.typo.b1.style(fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
             )
         },
-        dismiss = { priceModalKarat = null },
+        dismiss = { priceModalPurity = null },
     ) { price ->
-        if (karat != null && price > 0.0) onEvent(GoldEvent.SetManualPrice(price, karat))
+        if (purity != null && price > 0.0) onEvent(GoldEvent.SetManualPrice(price, purity))
     }
 
     CurrencyModal(
@@ -474,7 +496,11 @@ private fun Header(
             Spacer(Modifier.height(6.dp))
             Text(
                 modifier = Modifier.padding(start = 32.dp, end = 24.dp),
-                text = stringResource(R.string.gold_profit_includes, signed(summary.realizedProfit, currency)),
+                text = stringResource(
+                    R.string.gold_profit_includes,
+                    signed(summary.realizedProfit, currency),
+                    stringResource(LocalMetal.current.lowerNameRes()),
+                ),
                 style = UI.typo.c.style(color = itemColor.dynamicContrast(), fontWeight = FontWeight.Bold)
             )
         }
@@ -495,7 +521,10 @@ private fun Header(
                     modifier = Modifier.weight(1f),
                     label = stringResource(R.string.gold_sold_weight),
                     value = "${(summary.soldGrams + summary.givenGrams).formatGrams()} g",
-                    caption = stringResource(R.string.gold_none_left),
+                    caption = stringResource(
+                        R.string.gold_none_left,
+                        stringResource(LocalMetal.current.lowerNameRes()),
+                    ),
                 )
             } else {
                 StatCard(
@@ -509,7 +538,9 @@ private fun Header(
                     label = stringResource(R.string.gold_total_weight),
                     value = "${summary.totalGrams.formatGrams()} g",
                     caption = stringResource(
-                        R.string.gold_pure_weight
+                        R.string.gold_pure_weight,
+                        stringResource(LocalMetal.current.lowerNameRes()),
+                        LocalMetal.current.run { purityLabel(referencePurity) },
                     ) + ": ${summary.pureGrams.formatGrams()} g",
                 )
             }
@@ -584,16 +615,17 @@ private fun StatCard(
 private fun PricesCard(
     prices: GoldPricesUi?,
     priceCurrency: String,
-    onSetPrice: (karat: Int) -> Unit,
+    onSetPrice: (purity: Int) -> Unit,
     onUseSpot: () -> Unit,
     onChangeCurrency: () -> Unit,
 ) {
+    val metal = LocalMetal.current
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CardTitle(stringResource(R.string.gold_price_per_gram))
             Spacer(Modifier.width(8.dp))
             prices?.let {
-                KaratBadge(
+                PurityBadge(
                     text = stringResource(
                         if (it.source == GoldPriceSource.Manual) {
                             R.string.gold_price_manual
@@ -620,38 +652,38 @@ private fun PricesCard(
         Spacer(Modifier.height(16.dp))
         if (prices == null) {
             Text(
-                text = stringResource(R.string.gold_price_unavailable),
+                text = stringResource(R.string.gold_price_unavailable, stringResource(metal.lowerNameRes())),
                 style = UI.typo.b2.style(color = UI.colors.gray)
             )
             Spacer(Modifier.height(12.dp))
             IvyOutlinedButton(
                 text = stringResource(R.string.gold_set_price),
                 iconStart = R.drawable.ic_edit,
-            ) { onSetPrice(Karat.K21.value) }
+            ) { onSetPrice(metal.shopPurity) }
             return@Card
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ShownKarats.forEach { karat ->
+            metal.shownPurities.forEach { purity ->
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .clip(UI.shapes.r3)
                         .background(
-                            if (karat == Karat.MAX) GoldColor.copy(alpha = 0.22f) else UI.colors.medium,
+                            if (purity == metal.referencePurity) GoldColor.copy(alpha = 0.22f) else UI.colors.medium,
                             UI.shapes.r3,
                         )
-                        .clickable { onSetPrice(karat) }
+                        .clickable { onSetPrice(purity) }
                         .padding(vertical = 14.dp, horizontal = 12.dp)
-                        .testTag("gold_price_$karat"),
+                        .testTag("gold_price_$purity"),
                 ) {
                     Text(
-                        text = "${karat}K",
+                        text = metal.purityLabel(purity),
                         style = UI.typo.c.style(fontWeight = FontWeight.ExtraBold, color = UI.colors.gray)
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = prices.pricePerGram(karat).format(priceCurrency),
+                        text = prices.pricePerGram(purity).format(priceCurrency),
                         style = UI.typo.nB2.style(fontWeight = FontWeight.ExtraBold),
                         maxLines = 1,
                     )
@@ -680,7 +712,7 @@ private fun PricesCard(
                 Text(
                     modifier = Modifier
                         .clip(UI.shapes.rFull)
-                        .clickable { onSetPrice(Karat.K21.value) }
+                        .clickable { onSetPrice(metal.shopPurity) }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     text = stringResource(R.string.gold_set_price),
                     style = UI.typo.c.style(color = UI.colors.primary, fontWeight = FontWeight.ExtraBold)
@@ -693,6 +725,7 @@ private fun PricesCard(
 @Suppress("LongMethod")
 @Composable
 private fun PurchaseCard(purchase: GoldPurchaseUi, onClick: () -> Unit) {
+    val metal = LocalMetal.current
     Column(
         modifier = Modifier
             .padding(horizontal = 16.dp)
@@ -727,7 +760,7 @@ private fun PurchaseCard(purchase: GoldPurchaseUi, onClick: () -> Unit) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "${purchase.remainingGrams.formatGrams()}g · ${purchase.karat}K",
+                    text = "${purchase.remainingGrams.formatGrams()}g · ${metal.purityLabel(purchase.purity)}",
                     style = UI.typo.nB2.style(fontWeight = FontWeight.ExtraBold)
                 )
                 if (purchase.isPartlyGone) {
@@ -896,7 +929,7 @@ private fun CardTitle(text: String) {
 }
 
 @Composable
-private fun KaratBadge(text: String, filled: Boolean = true) {
+private fun PurityBadge(text: String, filled: Boolean = true) {
     Text(
         modifier = Modifier
             .clip(UI.shapes.rFull)
@@ -942,6 +975,7 @@ private fun Preview() {
                     color = 0xFFFFF799.toInt(),
                     icon = null,
                     currency = "EGP",
+                    metal = Metal.Gold,
                     includeInBalance = true,
                     orderNum = 0.0,
                 ),
@@ -955,18 +989,19 @@ private fun Preview() {
                     profitPercent = 4.35,
                     unrealizedProfit = 27_095.0,
                     realizedProfit = 0.0,
-                    gramsByKarat = persistentMapOf(21 to 90.0),
+                    gramsByPurity = persistentMapOf(21 to 90.0),
                     soldGrams = 0.0,
                     soldFor = 0.0,
                     givenGrams = 0.0,
                     givenValue = 0.0,
                 ),
                 prices = GoldPricesUi(
+                    metal = Metal.Gold,
                     currency = "EGP",
                     source = GoldPriceSource.Spot,
-                    pricePerGram24k = 8_256.0,
+                    pricePerPureGram = 8_256.0,
                 ),
-                accountPricePerGram24k = 7_771.43,
+                accountPricePerPureGram = 7_771.43,
                 priceCurrency = "EGP",
                 chart = persistentListOf(
                     previewPoint(start, 141_300.0, 136_000.0, purchased = 10.0),
@@ -981,7 +1016,7 @@ private fun Preview() {
                         label = "Bracelet",
                         grams = 20.0,
                         remainingGrams = 20.0,
-                        karat = 21,
+                        purity = 21,
                         gramPrice = 6_800.0,
                         workmanshipPerGram = 265.0,
                         totalPaid = 141_300.0,
