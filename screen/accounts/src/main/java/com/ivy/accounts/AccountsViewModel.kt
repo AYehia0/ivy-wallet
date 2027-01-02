@@ -40,6 +40,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -213,23 +215,26 @@ class AccountsViewModel @Inject constructor(
             )
         )
 
-        val totalBalanceWithExcludedAccounts = calcWalletBalanceAct(
-            CalcWalletBalanceAct.Input(
-                baseCurrency = baseCurrencyCode,
-                withExcluded = true
-            )
-        ).toDouble()
-
-        val totalBalanceWithoutExcludedAccounts = calcWalletBalanceAct(
-            CalcWalletBalanceAct.Input(
-                baseCurrency = baseCurrencyCode
-            )
-        ).toDouble()
-
+        // Show the accounts as soon as their balances are ready: the totals and the gold
+        // card follow a moment later, instead of holding the whole tab back
         baseCurrency = baseCurrencyCode
         // Gold accounts always come first, the rest keep their order
         accountsData = accountsDataList.sortedBy { it.account.type != AccountType.Gold }
-        goldCards = calculateGoldCards(accounts.filter { it.type == AccountType.Gold })
+
+        val (totalBalanceWithExcludedAccounts, totalBalanceWithoutExcludedAccounts, gold) = coroutineScope {
+            val withExcluded = async {
+                calcWalletBalanceAct(
+                    CalcWalletBalanceAct.Input(baseCurrency = baseCurrencyCode, withExcluded = true)
+                ).toDouble()
+            }
+            val withoutExcluded = async {
+                calcWalletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = baseCurrencyCode)).toDouble()
+            }
+            val goldCardsData = async { calculateGoldCards(accounts.filter { it.type == AccountType.Gold }) }
+            Triple(withExcluded.await(), withoutExcluded.await(), goldCardsData.await())
+        }
+
+        goldCards = gold
         totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString()
         totalBalanceWithExcludedText = context.getString(
             R.string.total,

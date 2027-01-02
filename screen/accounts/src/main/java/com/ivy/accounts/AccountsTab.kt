@@ -3,6 +3,7 @@ package com.ivy.accounts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,8 +20,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -142,9 +145,16 @@ private fun BoxWithConstraintsScope.UI(
                 Column {
                     Spacer(Modifier.height(16.dp))
                     IncomeExpensesRow(
-                        modifier = Modifier.clickableNoIndication(rememberInteractionSource()) {
-                            if (state.hideBalance) onEvent(AccountsEvent.OnHiddenBalanceClick)
-                        },
+                        modifier = Modifier
+                            // Kept in place but invisible until the totals are calculated,
+                            // so the accounts don't move and no 0.00 flashes
+                            .alpha(if (state.totalBalanceWithExcluded.isEmpty()) 0f else 1f)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                if (state.hideBalance) onEvent(AccountsEvent.OnHiddenBalanceClick)
+                            },
                         hidden = state.hideBalance,
                         currency = state.baseCurrency,
                         incomeLabel = stringResource(id = R.string.total_balance),
