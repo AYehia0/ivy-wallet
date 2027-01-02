@@ -433,8 +433,8 @@ private fun BoxWithConstraintsScope.UI(
             AppSwitch(
                 lockApp = smsMonitoringEnabled,
                 onSetLockApp = onSetSmsMonitoring,
-                text = "SMS Bank Monitoring",
-                description = "Monitor bank SMS for automatic expense detection",
+                text = stringResource(R.string.sms_monitoring),
+                description = stringResource(R.string.sms_monitoring_description),
                 icon = R.drawable.ic_notification_m
             )
 

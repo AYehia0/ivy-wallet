@@ -4,6 +4,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.ivy.ui.R
 
 @Composable
 fun NotificationPermissionDialog(
@@ -15,22 +17,19 @@ fun NotificationPermissionDialog(
         AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                Text("Enable Notifications")
+                Text(stringResource(R.string.notifications_enable_title))
             },
             text = {
-                Text(
-                    "To receive notifications from Ivy Wallet, " +
-                        "please enable notifications for this app in your device settings."
-                )
+                Text(stringResource(R.string.notifications_enable_description))
             },
             confirmButton = {
                 TextButton(onClick = onOpenSettings) {
-                    Text("Open Settings")
+                    Text(stringResource(R.string.notifications_open_settings))
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.notifications_cancel))
                 }
             }
         )

@@ -17,8 +17,8 @@ class SmsReceiver : BroadcastReceiver() {
         private const val SMS_NOTIFICATION_CHANNEL = "SMS_BANK_CHANNEL"
 
         fun createSmsNotificationChannel(context: Context) {
-            val name = "Bank Transaction Alerts"
-            val descriptionText = "Notifications for detected bank transactions"
+            val name = context.getString(com.ivy.ui.R.string.sms_notification_channel)
+            val descriptionText = context.getString(com.ivy.ui.R.string.bank_notification_channel_description)
             val importance = NotificationManager.IMPORTANCE_HIGH
             val channel = NotificationChannel(SMS_NOTIFICATION_CHANNEL, name, importance).apply {
                 description = descriptionText
